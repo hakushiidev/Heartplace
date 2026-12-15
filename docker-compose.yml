@@ -8,10 +8,10 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-      PORT: 3000
+      PORT: 8098
     ports:
       # Port auf dem NAS, den der VPS über WireGuard erreicht
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-8098}:8098"
     networks:
       - default
       - postgres_database

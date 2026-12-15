@@ -23,7 +23,7 @@ function loadConfig() {
 
   return {
     isProduction,
-    port: Number(process.env.PORT || 3000),
+    port: Number(process.env.PORT || 8098),
     sessionSecret,
     // Hinter dem VPS-Reverse-Proxy (HTTPS) auf true setzen
     cookieSecure: bool('COOKIE_SECURE', isProduction),

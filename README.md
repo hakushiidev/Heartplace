@@ -7,7 +7,7 @@ Beziehungs-Web-App. Aktueller Stand: Registrierung, Anmeldung und Abmeldung.
 ## Architektur
 
 ```
-Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ NAS: heartplace :3000 ──▶ PostgreSQL (NAS)
+Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ NAS: heartplace :8098 ──▶ PostgreSQL (NAS)
 ```
 
 ## 1. Datenbank vorbereiten (als Admin)
@@ -81,7 +81,7 @@ curl -fsSL  https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/.env.e
 sudo docker compose up -d
 ```
 
-Prüfen: `curl http://<nas-ip>:3000/healthz` sollte `{"status":"ok"}` liefern.
+Prüfen: `curl http://<nas-ip>:8098/healthz` sollte `{"status":"ok"}` liefern.
 
 ### Automatische Updates
 
@@ -122,7 +122,7 @@ Der Proxy muss `X-Forwarded-For` und `X-Forwarded-Proto` setzen. Beispiel nginx:
 
 ```nginx
 location / {
-    proxy_pass http://10.0.0.2:3000;   # WireGuard-IP des NAS
+    proxy_pass http://10.0.0.2:8098;   # WireGuard-IP des NAS
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
