@@ -85,14 +85,16 @@ test('Erinnerungen erscheinen oben und lassen sich ausblenden', async () => {
 
   const home = (await ben.get('/planner').expect(200)).text;
   assert.match(home, /class="reminders"/);
-  assert.match(home, /Tisch reserviert/);
-  assert.doesNotMatch(home, /Noch weit weg/);
+  // Nur der Erinnerungsbereich zählt (die Übersicht zeigt auch kommende Termine)
+  const reminders = (html) => { const i = html.indexOf('class="reminders"'); return i < 0 ? '' : html.slice(i, html.indexOf('toast-region', i)); };
+  assert.match(reminders(home), /Tisch reserviert/);
+  assert.doesNotMatch(reminders(home), /Noch weit weg/);
 
   const key = home.match(/name="key" value="([^"]+)"/)[1];
   await h.postForm(ben, '/calendar/reminders/dismiss', { key, back: '/planner' }, '/planner').then((r) => assert.equal(r.headers.location, '/planner'));
-  assert.doesNotMatch((await ben.get('/planner').expect(200)).text, /Tisch reserviert/);
+  assert.doesNotMatch(reminders((await ben.get('/planner').expect(200)).text), /Tisch reserviert/);
   // Mia sieht ihre weiterhin
-  assert.match((await mia.get('/planner').expect(200)).text, /Tisch reserviert/);
+  assert.match(reminders((await mia.get('/planner').expect(200)).text), /Tisch reserviert/);
 
   const { rows: [{ couple_id: coupleId, id: userId }] } = await adminPool.query("SELECT id, couple_id FROM users WHERE email = 'mia@example.com'");
   const due = await dueReminders(pool, { coupleId, userId }, [], new Date(now.getTime() + 2 * 3600000));

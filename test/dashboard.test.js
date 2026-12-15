@@ -25,7 +25,7 @@ test('Layout wird bereinigt', () => {
     { type: 'calendar', config: { days: '14', evil: 'x' } }, { type: 'photo', config: { photo_id: '1; DROP' } },
   ]);
   assert.deepEqual(out, [
-    { type: 'counter', size: 'm', hidden: false, config: {} },
+    { type: 'counter', size: 's', hidden: false, config: {} },
     { type: 'calendar', size: 'm', hidden: false, config: { days: '14' } },
     { type: 'photo', size: 'm', hidden: false, config: {} },
   ]);
@@ -118,4 +118,17 @@ test('Stimmung, Liebesnachrichten (gelesen), Jahrestag', async () => {
   const dash = (await ben.get('/').expect(200)).text;
   assert.match(dash, /\d\. Jahrestag/);
   assert.match(dash, /10 Tage/);
+});
+
+test('Unveränderte alte Anordnung bekommt das neue Raster, eigene bleibt', () => {
+  const { upgradeLayout } = require('../src/dashboard');
+  const old = ['counter', 'question', 'photo', 'mood', 'next_date', 'anniversary', 'love_notes', 'calendar',
+    'memories', 'bucket', 'stats', 'quote'];
+  const sizes = { counter: 'm', anniversary: 's', photo: 'm', question: 'm', mood: 's', next_date: 's', memories: 'l',
+    love_notes: 'm', bucket: 's', stats: 'm', calendar: 'm', quote: 's' };
+  const up = upgradeLayout(old.map((type) => ({ type, size: sizes[type], hidden: false, config: {} })));
+  assert.deepEqual(up.map((w) => w.type), DEFAULT_ORDER);
+  assert.equal(up[0].size, 's');
+  const custom = [{ type: 'counter', size: 'l', hidden: false, config: {} }, { type: 'quote', size: 's', hidden: false, config: {} }];
+  assert.deepEqual(upgradeLayout(custom), custom);
 });

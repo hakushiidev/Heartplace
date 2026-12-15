@@ -22,7 +22,7 @@
 
   <div class="dash-grid" <%- edit ? 'data-dash-sortable' : '' %>>
     <% widgets.forEach((w, i) => { %>
-      <section class="widget widget-<%= w.type %> size-<%= w.size %><%= w.hidden ? ' is-hidden' : '' %>" id="w-<%= w.type %>" data-type="<%= w.type %>" aria-labelledby="wt-<%= w.type %>" <%- edit ? 'draggable="true"' : '' %>>
+      <section class="widget widget-<%= w.type %> size-<%= w.size %><%= w.def.tall ? ' is-tall' : '' %><%= w.def.half ? ' fit-half' : '' %><%= w.hidden ? ' is-hidden' : '' %>" id="w-<%= w.type %>" data-type="<%= w.type %>" aria-labelledby="wt-<%= w.type %>" <%- edit ? 'draggable="true"' : '' %>>
         <header class="widget-head">
           <h2 id="wt-<%= w.type %>"><%= w.def.label %></h2>
           <% if (w.hidden) { %><span class="badge">Ausgeblendet</span><% } %>

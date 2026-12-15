@@ -85,6 +85,50 @@ const SECTIONS = {
   },
 };
 
+// Anordnung der Übersichtsseiten: Gruppen und Kachelgrößen
+// (hero = groß mit Vorschau, wide = doppelt breit, tall = doppelt hoch).
+const HUB_LAYOUT = {
+  memories: [
+    { items: ['photos:hero', 'memories:tall', 'albums', 'onthisday', 'timeline:wide', 'capsules:wide'] },
+  ],
+  planner: [
+    { title: 'Gemeinsam planen', items: ['calendar:hero', 'dates', 'bucket', 'trips:wide'] },
+    { title: 'Alltag', items: ['tasks', 'shopping', 'notes', 'recipes'] },
+    { title: 'Wünsche & Geschenke', items: ['wishlist:wide', 'gifts:wide'] },
+  ],
+  activities: [
+    { title: 'Jeden Tag', items: ['questions:hero', 'mood', 'lovenotes', 'jar:wide'] },
+    { title: 'Spielen', items: ['quiz:wide', 'wyr', 'tot', 'bingo', 'puzzle:wide', 'wheel'] },
+    { title: 'Zusammen', items: ['pet:wide', 'dategen', 'music'] },
+  ],
+  world: [
+    { items: ['map:hero', 'places', 'milestones', 'stats:wide'] },
+  ],
+  profile: [
+    { items: ['profile:hero', 'couple', 'design', 'notifications:wide', 'favorites', 'archive', 'settings:wide'] },
+  ],
+};
+
+/** Gruppen mit Kacheln für eine Übersicht, nur mit den erlaubten Punkten. */
+function hubGroups(key, items) {
+  const byKey = new Map(items.map((i) => [i.key, i]));
+  const used = new Set();
+  const groups = [];
+  for (const g of HUB_LAYOUT[key] || []) {
+    const tiles = [];
+    for (const entry of g.items) {
+      const [k, size] = entry.split(':');
+      if (!byKey.has(k)) continue;
+      used.add(k);
+      tiles.push({ ...byKey.get(k), size: size || 'normal' });
+    }
+    if (tiles.length) groups.push({ title: g.title, tiles });
+  }
+  const rest = items.filter((i) => !used.has(i.key)).map((i) => ({ ...i, size: 'normal' }));
+  if (rest.length) groups.push({ title: groups.length ? 'Mehr' : undefined, tiles: rest });
+  return groups;
+}
+
 // Bereiche, die auch ohne Partner-Verbindung erreichbar sind
 const SOLO_ITEMS = new Set(['profile', 'design', 'notifications', 'settings']);
 
@@ -102,4 +146,4 @@ function locate(path) {
   return best;
 }
 
-module.exports = { SECTIONS, SOLO_ITEMS, locate };
+module.exports = { SECTIONS, SOLO_ITEMS, hubGroups, locate };

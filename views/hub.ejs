@@ -9,16 +9,53 @@
       <p class="lead"><%= section.intro %></p>
     </div>
   </div>
-  <ul class="hub">
-    <% for (const it of section.items) { %>
-      <li>
-        <a class="hub-card" href="<%= it.path %>">
-          <span class="hub-icon"><%- icon(it.icon) %></span>
-          <span class="hub-title"><%= it.label %></span>
-          <span class="hub-text"><%= it.description %></span>
-        </a>
-      </li>
-    <% } %>
-  </ul>
+
+  <% for (const [gi, g] of groups.entries()) { %>
+    <section class="bento-group" <%- g.title ? `aria-labelledby="bg-${gi}"` : `aria-label="${section.label}"` %>>
+      <% if (g.title) { %><h2 class="bento-title" id="bg-<%= gi %>"><%= g.title %></h2><% } %>
+      <ul class="bento">
+        <% for (const t of g.tiles) { const st = stats[t.key] || {}; const pv = st.preview; %>
+          <li class="tile tile-<%= t.size %> tile-<%= t.key %>">
+            <a class="tile-link" href="<%= t.path %>">
+              <span class="tile-top">
+                <span class="tile-icon"><%- icon(t.icon) %></span>
+                <% if (st.badge) { %><span class="tile-badge"><%= st.stat %></span><% } %>
+              </span>
+              <span class="tile-title"><%= t.label %></span>
+              <% if (st.stat && !st.badge) { %><span class="tile-stat"><%= st.stat %></span><% } %>
+              <% if (t.size !== 'normal') { %><span class="tile-text"><%= t.description %></span><% } %>
+
+              <% if (t.size === 'hero') { %>
+                <% if (pv && pv.photos && pv.photos.length) { %>
+                  <span class="tile-collage n-<%= pv.photos.length %>" aria-hidden="true">
+                    <% for (const ph of pv.photos) { %><img src="/media/<%= ph.media_id %>/400" alt="" loading="lazy"><% } %>
+                  </span>
+                <% } else if (pv && pv.items) { %>
+                  <span class="tile-agenda">
+                    <% if (!pv.items.length) { %><span class="tile-empty">In den nächsten 30 Tagen steht nichts an.</span><% } %>
+                    <% for (const i of pv.items) { %>
+                      <span class="tile-agenda-row cat-<%= i.category %>"><span class="tile-agenda-date"><%= i.date === today ? 'Heute' : time.formatShort(i.date) %></span><span class="tile-agenda-title"><%= i.title %></span></span>
+                    <% } %>
+                  </span>
+                <% } else if (pv && pv.question) { %>
+                  <span class="tile-quote">„<%= pv.question %>“</span>
+                <% } else if (pv && pv.places) { %>
+                  <span class="tile-chips">
+                    <% for (const pl of pv.places) { %><span class="tile-chip">📍 <%= pl.title %></span><% } %>
+                  </span>
+                <% } else if (t.key === 'profile') { %>
+                  <span class="tile-person">
+                    <%- include('partials/avatar', { mediaId: user.avatar_media_id, name: user.display_name, variant: 'avatar-md' }) %>
+                    <span><strong><%= user.display_name %></strong><% if (user.bio) { %><br><span class="tile-bio"><%= user.bio %></span><% } %></span>
+                  </span>
+                <% } %>
+              <% } %>
+              <span class="tile-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
 </main>
 <%- include('partials/foot') %>

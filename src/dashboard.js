@@ -31,7 +31,8 @@ const WIDGETS = {
   counter: {
     label: 'Zusammen seit',
     description: 'Wie lange ihr schon ein Paar seid.',
-    size: 'm',
+    size: 's',
+    half: true,
     async load(ctx) {
       const since = sinceDate(ctx);
       return { since, total: time.diffDays(since, ctx.today), ...duration(since, ctx.today), exact: !!ctx.couple.together_since };
@@ -41,6 +42,7 @@ const WIDGETS = {
     label: 'Countdown',
     description: 'Tage bis zum nächsten Jahrestag und zu Geburtstagen.',
     size: 's',
+    half: true,
     async load(ctx) {
       const list = [];
       const since = ctx.couple.together_since;
@@ -66,6 +68,7 @@ const WIDGETS = {
     label: 'Paarfoto',
     description: 'Ein Lieblingsfoto von euch.',
     size: 'm',
+    tall: true,
     config: [{ name: 'photo_id', label: 'Foto', type: 'photo' }],
     async load(ctx) {
       const params = [ctx.couple.id, ctx.user.id];
@@ -95,6 +98,7 @@ const WIDGETS = {
     label: 'Stimmung',
     description: 'Wie es euch gerade geht.',
     size: 's',
+    half: true,
     async load(ctx) {
       const ids = [ctx.user.id, ctx.partner?.id].filter(Boolean);
       // Neuester Eintrag je Person; vom Partner nur geteilte
@@ -115,6 +119,7 @@ const WIDGETS = {
     label: 'Nächstes Date',
     description: 'Euer nächstes geplantes Date.',
     size: 's',
+    half: true,
     async load(ctx) {
       const items = await calendarItems(ctx.pool, { coupleId: ctx.couple.id, userId: ctx.user.id }, ctx.today, time.addDays(ctx.today, 365));
       const next = items.find((i) => i.category === 'date_night') || null;
@@ -125,9 +130,9 @@ const WIDGETS = {
     label: 'Letzte Erinnerungen',
     description: 'Eure neuesten Momente.',
     size: 'l',
-    config: [{ name: 'count', label: 'Anzahl', type: 'select', options: ['3', '4', '6'], default: '3' }],
+    config: [{ name: 'count', label: 'Anzahl', type: 'select', options: ['3', '4', '6'], default: '4' }],
     async load(ctx) {
-      const count = Number(['3', '4', '6'].includes(ctx.config.count) ? ctx.config.count : 3);
+      const count = Number(['3', '4', '6'].includes(ctx.config.count) ? ctx.config.count : 4);
       const { rows } = await ctx.pool.query(
         `SELECT m.id, m.title, m.happened_on, m.location,
                 (SELECT a.media_id FROM attachments a WHERE a.resource = 'memories' AND a.item_id = m.id ORDER BY a.position, a.id LIMIT 1) AS media_id
@@ -140,7 +145,8 @@ const WIDGETS = {
   love_notes: {
     label: 'Liebesnachrichten',
     description: 'Kleine Nachrichten füreinander.',
-    size: 'm',
+    size: 's',
+    tall: true,
     async load(ctx) {
       const { rows } = await ctx.pool.query(
         `SELECT n.id, n.body, n.author_id, n.read_at, n.send_at AS created_at, n.sticker, n.color, u.display_name AS author_name
@@ -166,6 +172,7 @@ const WIDGETS = {
     label: 'Bucket List',
     description: 'Wie viel ihr schon erlebt habt.',
     size: 's',
+    half: true,
     async load(ctx) {
       const { rows } = await ctx.pool.query(
         `SELECT count(*)::int AS total, count(*) FILTER (WHERE t.status = 'done')::int AS done,
@@ -205,21 +212,23 @@ const WIDGETS = {
       const items = await calendarItems(ctx.pool, {
         coupleId: ctx.couple.id, userId: ctx.user.id, togetherSince: ctx.couple.together_since,
       }, ctx.today, time.addDays(ctx.today, days - 1));
-      return { items: items.slice(0, 8), more: Math.max(0, items.length - 8), days };
+      return { items: items.slice(0, 5), more: Math.max(0, items.length - 5), days };
     },
   },
   quote: {
     label: 'Gedanke des Tages',
     description: 'Ein kleiner Gedanke für euren Tag.',
     size: 's',
+    half: true,
     async load(ctx) {
       return { quote: quoteFor(ctx.today) };
     },
   },
 };
 
-const DEFAULT_ORDER = ['counter', 'question', 'photo', 'mood', 'next_date', 'anniversary', 'love_notes', 'calendar',
-  'memories', 'bucket', 'stats', 'quote'];
+// Ergibt ein Bento-Raster: Klein = 1/3, Mittel = 2/3 Breite
+const DEFAULT_ORDER = ['counter', 'question', 'photo', 'mood', 'next_date', 'love_notes', 'calendar', 'anniversary',
+  'bucket', 'memories', 'stats', 'quote'];
 
 function defaultLayout() {
   return DEFAULT_ORDER.map((type) => ({ type, size: WIDGETS[type].size, hidden: false, config: {} }));
@@ -244,9 +253,26 @@ function normalizeLayout(raw) {
   return out;
 }
 
+// Größen und Reihenfolge der früheren Standard-Anordnung. Wer daran nichts
+// geändert hat, bekommt automatisch das neue Bento-Raster.
+const OLD_SIZES = { counter: 'm', anniversary: 's', photo: 'm', question: 'm', mood: 's', next_date: 's', memories: 'l',
+  love_notes: 'm', bucket: 's', stats: 'm', calendar: 'm', quote: 's' };
+const OLD_ORDER = ['counter', 'question', 'photo', 'mood', 'next_date', 'anniversary', 'love_notes', 'calendar',
+  'memories', 'bucket', 'stats', 'quote'];
+
+function upgradeLayout(layout) {
+  if (!layout.every((w) => OLD_SIZES[w.type] === w.size)) return layout;
+  const sized = layout.map((w) => ({ ...w, size: WIDGETS[w.type].size }));
+  const types = sized.map((w) => w.type);
+  const oldOrder = OLD_ORDER.filter((t) => types.includes(t));
+  if (types.join() !== oldOrder.join()) return sized;
+  const rank = (t) => DEFAULT_ORDER.indexOf(t);
+  return sized.sort((a, b) => rank(a.type) - rank(b.type));
+}
+
 async function loadLayout(pool, userId) {
   const { rows } = await pool.query('SELECT layout FROM dashboard_layouts WHERE user_id = $1', [userId]);
-  return rows[0] ? normalizeLayout(rows[0].layout) : defaultLayout();
+  return rows[0] ? upgradeLayout(normalizeLayout(rows[0].layout)) : defaultLayout();
 }
 
 async function saveLayout(pool, userId, layout) {
@@ -257,4 +283,4 @@ async function saveLayout(pool, userId, layout) {
   );
 }
 
-module.exports = { DEFAULT_ORDER, SIZES, SIZE_LABELS, WIDGETS, defaultLayout, duration, loadLayout, normalizeLayout, saveLayout };
+module.exports = { upgradeLayout, DEFAULT_ORDER, SIZES, SIZE_LABELS, WIDGETS, defaultLayout, duration, loadLayout, normalizeLayout, saveLayout };
