@@ -30,7 +30,7 @@
             <% colors.forEach((c, i) => { %><label class="swatch swatch-<%= c.value %>" title="<%= c.label %>"><input type="radio" name="color" value="<%= c.value %>" <%= i === 0 ? 'checked' : '' %>><span class="visually-hidden"><%= c.label %></span></label><% }) %>
           </div>
         </fieldset>
-        <label class="field"><span>Bild (optional)</span><input type="file" name="image" accept="image/*"></label>
+        <div class="field"><span class="field-label">Bild (optional)</span><label class="dropzone dropzone-compact"><input type="file" name="image" accept="image/*"><%- icon('image') %><span class="dropzone-title">Bild auswählen</span><span class="dropzone-files" data-file-names hidden></span></label></div>
         <fieldset class="field choice-field">
           <legend>Für wen?</legend>
           <div class="choice-group">

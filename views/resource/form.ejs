@@ -32,7 +32,7 @@
               <label class="check"><input type="checkbox" name="<%= f.name %>_remove"> <span>Bild entfernen</span></label>
             </div>
           <% } %>
-          <input id="<%= id %>" type="file" name="image_upload" accept="image/*">
+          <label class="dropzone dropzone-compact"><input id="<%= id %>" type="file" name="image_upload" accept="image/*"><%- icon('image') %><span class="dropzone-title">Bild auswählen</span><span class="dropzone-files" data-file-names hidden></span></label>
           <small class="hint">JPG, PNG, WebP oder GIF bis 15 MB.</small>
         </div>
       <% } else if (f.type === 'images') { %>
@@ -44,7 +44,7 @@
             </ul>
             <small class="hint">Einzelne Bilder entfernst du auf der Detailseite.</small>
           <% } %>
-          <input id="<%= id %>" type="file" name="images" accept="image/*" multiple>
+          <label class="dropzone dropzone-compact"><input id="<%= id %>" type="file" name="images" accept="image/*" multiple><%- icon('image') %><span class="dropzone-title">Bilder auswählen</span><span class="dropzone-files" data-file-names hidden></span></label>
           <small class="hint">Bis zu 20 Bilder auf einmal, je bis 15 MB.</small>
         </div>
       <% } else { %>

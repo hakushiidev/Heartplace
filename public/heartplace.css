@@ -1052,3 +1052,159 @@ details.panel > .panel-summary { justify-content: space-between; }
   .bottomnav { left: .35rem; right: .35rem; padding: .3rem .2rem; }
   .bottomnav a { font-size: .6rem; padding-left: 0; padding-right: 0; }
 }
+
+/* ======================================================================
+   Eigene Formular-Bedienelemente statt Browser-Standard
+   ====================================================================== */
+
+/* Keine blaue Tipp-/Klickmarkierung, Fokusring nur bei Tastaturbedienung */
+html { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
+button, a, summary, label, [role=button], [role=option] { -webkit-tap-highlight-color: transparent; }
+button, summary, .button, .segment, .chip, .check-button, .dd-button, .file-button, .dropzone { -webkit-user-select: none; user-select: none; }
+html { scrollbar-color: color-mix(in srgb, var(--accent) 45%, var(--line)) transparent; }
+
+/* Auswahlmenü (Knopf + Liste) */
+.dd { position: relative; display: block; width: 100%; min-width: 0; }
+.filterbar .dd, .inline-form .dd { width: auto; min-width: 9rem; }
+.dd-native { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; pointer-events: none; }
+.dd-button {
+  width: 100%; min-height: 2.9rem;
+  display: flex; align-items: center; gap: .5rem;
+  padding: .6rem .7rem .6rem .9rem;
+  font: inherit; color: var(--ink); text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.dd-button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.dd-button:focus-visible, .dd.is-open .dd-button {
+  outline: none; border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+}
+.dd-button.is-placeholder .dd-value { color: var(--muted); }
+.dd-button.is-invalid, .has-error .dd-button { border-color: var(--danger); }
+.dd-button:disabled { opacity: .55; cursor: default; }
+.dd-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-chevron {
+  flex: none; width: 1.6rem; height: 1.6rem; padding: .3rem;
+  border-radius: 999px; background: var(--accent-soft);
+  fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .2s ease;
+}
+.dd.is-open .dd-chevron { transform: rotate(180deg); }
+.filterbar .dd-button { min-height: 2.75rem; }
+
+.dd-list {
+  position: fixed; z-index: 200; width: max-content;
+  margin: 0; padding: .35rem; list-style: none;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: 18px;
+  box-shadow: var(--shadow-pop, 0 18px 40px rgba(60, 20, 40, .18));
+  animation: dd-in .14s ease-out;
+  transform-origin: top center;
+}
+.dd-list.dd-up { transform-origin: bottom center; }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.dd-list.dd-up { animation-name: dd-in-up; }
+@keyframes dd-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.dd-list [role=option] {
+  position: relative;
+  display: flex; align-items: center; min-height: 2.6rem;
+  padding: .5rem 2.2rem .5rem .75rem;
+  border-radius: 12px; cursor: pointer;
+  color: var(--ink); font-weight: 500;
+  outline: none;
+}
+.dd-list [role=option]:hover, .dd-list [role=option]:focus { background: color-mix(in srgb, var(--accent-soft) 75%, transparent); }
+.dd-list [role=option]:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.dd-list [role=option][aria-selected=true] { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+.dd-list [role=option][aria-selected=true]::after {
+  content: ""; position: absolute; right: .85rem; top: 50%;
+  width: .4rem; height: .75rem; margin-top: -.45rem;
+  border: solid var(--accent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+}
+.dd-list [aria-disabled=true] { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .dd-list, .dd-chevron { animation: none; transition: none; } }
+
+/* Ohne JavaScript: wenigstens ein passend gestaltetes Select */
+select:not(.dd-native) {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 2.5rem !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--accent) 50%),
+    linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+  background-position: calc(100% - 1.15rem) 52%, calc(100% - .8rem) 52%;
+  background-size: .38rem .38rem; background-repeat: no-repeat;
+}
+
+/* Häkchen */
+.check input[type=checkbox], .field > input[type=checkbox] {
+  -webkit-appearance: none; appearance: none;
+  flex: none; width: 1.4rem; height: 1.4rem; min-height: 0; margin: 0; padding: 0;
+  display: inline-grid; place-items: center;
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 7px; background: var(--paper);
+  cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.check input[type=checkbox]::after {
+  content: ""; width: .35rem; height: .7rem; margin-top: -.15rem;
+  border: solid var(--accent-ink, #fff); border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0); transition: transform .15s ease;
+}
+.check input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+.check input[type=checkbox]:checked::after { transform: rotate(45deg) scale(1); }
+.check input[type=checkbox]:hover { border-color: var(--accent); }
+.check input[type=checkbox]:active { transform: scale(.92); }
+.check input[type=checkbox]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.check input[type=checkbox]:invalid:user-invalid { border-color: var(--danger); }
+
+/* Datum und Uhrzeit */
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-width: 0; font-variant-numeric: tabular-nums; }
+input[type=date]::-webkit-calendar-picker-indicator,
+input[type=time]::-webkit-calendar-picker-indicator {
+  cursor: pointer; width: 1.25rem; height: 1.25rem; padding: 0; opacity: 1;
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type=time]::-webkit-calendar-picker-indicator { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"); }
+input[type=date]::-webkit-datetime-edit-fields-wrapper,
+input[type=time]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input[type=date]::-webkit-datetime-edit-day-field:focus,
+input[type=date]::-webkit-datetime-edit-month-field:focus,
+input[type=date]::-webkit-datetime-edit-year-field:focus,
+input[type=time]::-webkit-datetime-edit-hour-field:focus,
+input[type=time]::-webkit-datetime-edit-minute-field:focus { background: var(--accent-soft); color: var(--ink); border-radius: 4px; }
+
+/* Farbwähler */
+.color-input input[type=color] { -webkit-appearance: none; appearance: none; width: 2.75rem; height: 2.75rem; padding: 3px; border-radius: 999px; border: 2px solid var(--line); }
+.color-input input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-input input[type=color]::-webkit-color-swatch { border: 0; border-radius: 999px; }
+.color-input input[type=color]::-moz-color-swatch { border: 0; border-radius: 999px; }
+
+/* Datei-Knopf und Upload-Felder */
+.file-button span { gap: .5rem; border-radius: 999px; padding: .55rem 1.15rem; background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .15s ease, filter .15s ease; }
+.file-button span .icon { width: 1.15rem; height: 1.15rem; }
+.file-button:hover span { filter: brightness(1.05); }
+.file-button:active span { transform: scale(.97); }
+.file-button input { font-size: 0; }
+.dropzone { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 35%, var(--paper)); }
+.dropzone > .icon { width: 1.9rem; height: 1.9rem; color: var(--accent); padding: .4rem; box-sizing: content-box; border-radius: 999px; background: var(--accent-soft); }
+.dropzone input { font-size: 0; }
+.dropzone-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: .75rem; padding: .75rem 1rem; text-align: left; border-radius: var(--radius); }
+.dropzone-compact > .icon { grid-row: 1; width: 1.4rem; height: 1.4rem; }
+.dropzone-compact:has(> .hint, > .dropzone-files:not([hidden])) > .icon { grid-row: 1 / span 2; }
+.dropzone-compact .dropzone-title { align-self: center; }
+.dropzone-compact .dropzone-title { font-size: .95rem; }
+.dropzone-compact .hint, .dropzone-files { grid-column: 2; }
+.dropzone-files { font-size: .85rem; color: var(--ink); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropzone.has-files { border-style: solid; border-color: var(--accent); }
+.dropzone:focus-within { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+.dropzone:has(input:focus:not(:focus-visible)) { box-shadow: none; }
+.file-button:focus-within span { outline: none; }
+.file-button:has(input:focus-visible) span { outline: 3px solid var(--focus); outline-offset: 3px; }

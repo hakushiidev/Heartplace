@@ -263,7 +263,7 @@ for (const button of document.querySelectorAll('[data-slideshow]')) {
 
 // Pfeiltasten auf der Fotodetailseite
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea, select, dialog') || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.target.closest('input, textarea, select, dialog, .dd-list, .dd-button') || e.altKey || e.metaKey || e.ctrlKey) return;
   const link = document.querySelector(`[data-key="${e.key}"]`);
   if (link) link.click();
 });
@@ -309,7 +309,7 @@ for (const holder of document.querySelectorAll('[data-live-list]')) {
       if (!res.ok && res.status !== 204) throw new Error(String(res.status));
       if (form.hasAttribute('data-reset')) {
         for (const el of form.elements) {
-          if (el.name && el.type !== 'hidden' && !el.hasAttribute('data-keep')) el.value = '';
+          if (el.name && el.type !== 'hidden' && !el.hasAttribute('data-keep')) { el.value = ''; el._ddSync?.(); }
         }
         form.querySelector('input[type=text]')?.focus();
       }
@@ -411,7 +411,8 @@ async function refreshMain({ force = false } = {}) {
   const main = document.querySelector('main#main');
   if (!main) return;
   const busy = document.activeElement && document.activeElement.closest('main') &&
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+    (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) || document.activeElement.matches('.dd-button'))
+    || document.activeElement?.closest('.dd-list');
   if (!force && (dirty || busy || document.querySelector('dialog[open]'))) {
     toast('Dein Gegenüber hat hier gerade etwas geändert.', { action: { label: 'Neu laden', run: () => location.reload() } });
     return;
@@ -500,6 +501,8 @@ function initDynamic(root = document) {
   initPet(root);
   initMaps(root);
   initQuizForm(root);
+  initDropzones(root);
+  enhanceSelects(root);
   // Beim ersten Laden verbindet das schon der Code ganz oben
   for (const input of root === document ? [] : root.querySelectorAll('input[type=file][data-autosubmit]')) {
     if (input.dataset.bound) continue;
@@ -721,6 +724,206 @@ function initMaps(root) {
   }).catch(() => {
     for (const el of [...maps, ...pickers]) el.classList.add('map-failed');
   });
+}
+
+// ---------- Upload-Felder: Dateinamen anzeigen, Ziehen hervorheben ----------
+function initDropzones(root) {
+  for (const zone of root.querySelectorAll('.dropzone')) {
+    if (zone.dataset.dz) continue;
+    zone.dataset.dz = '1';
+    const input = zone.querySelector('input[type=file]');
+    const names = zone.querySelector('[data-file-names]');
+    if (!input) continue;
+    if (!input.hasAttribute('data-preview')) {
+      zone.addEventListener('dragenter', () => zone.classList.add('is-over'));
+      zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('is-over'); });
+      zone.addEventListener('drop', () => zone.classList.remove('is-over'));
+    }
+    if (names) {
+      input.addEventListener('change', () => {
+        const files = [...input.files];
+        names.hidden = !files.length;
+        names.textContent = files.length === 1 ? files[0].name : `${files.length} Bilder ausgewählt`;
+        zone.classList.toggle('has-files', files.length > 0);
+      });
+    }
+  }
+}
+
+// ---------- Eigene Auswahlmenüs statt der Browser-Dropdowns ----------
+// Das echte <select> bleibt im Formular (Absenden, Validierung, Change-Events),
+// sichtbar ist nur ein Knopf mit einer eigenen Liste.
+const dropdown = (() => {
+  let open = null; // { select, button, list }
+  let counter = 0;
+
+  const close = (focusButton = false) => {
+    if (!open) return;
+    const { button, list } = open;
+    list.remove();
+    button.setAttribute('aria-expanded', 'false');
+    button.closest('.dd')?.classList.remove('is-open');
+    if (focusButton) button.focus();
+    open = null;
+  };
+
+  const place = () => {
+    if (!open) return;
+    const { button, list } = open;
+    const r = button.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    list.style.minWidth = `${Math.min(Math.max(r.width, 176), vw - 16)}px`;
+    list.style.maxWidth = `${Math.min(vw - 16, 360)}px`;
+    const width = list.offsetWidth;
+    list.style.left = `${Math.max(8, Math.min(r.left, vw - width - 8))}px`;
+    const nav = document.querySelector('.bottomnav');
+    const navTop = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : vh;
+    const below = Math.min(vh, navTop) - r.bottom - 12;
+    const above = r.top - 12;
+    const wanted = Math.min(list.scrollHeight, 288);
+    const up = below < Math.min(wanted, 180) && above > below;
+    const max = Math.max(120, Math.min(288, up ? above : below));
+    list.style.maxHeight = `${max}px`;
+    if (up) { list.style.top = ''; list.style.bottom = `${vh - r.top + 6}px`; }
+    else { list.style.bottom = ''; list.style.top = `${r.bottom + 6}px`; }
+    list.classList.toggle('dd-up', up);
+  };
+
+  const options = () => [...open.list.querySelectorAll('[role=option]:not([aria-disabled=true])')];
+
+  const choose = (select, index) => {
+    if (select.selectedIndex !== index) {
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    sync(select);
+  };
+
+  const show = (select, button) => {
+    close();
+    const list = document.createElement('ul');
+    list.className = 'dd-list';
+    list.setAttribute('role', 'listbox');
+    list.id = `dd-list-${++counter}`;
+    list.setAttribute('aria-labelledby', button.id);
+    for (const [i, opt] of [...select.options].entries()) {
+      if (opt.hidden) continue;
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.tabIndex = -1;
+      li.dataset.index = String(i);
+      li.textContent = opt.textContent;
+      li.setAttribute('aria-selected', String(i === select.selectedIndex));
+      if (opt.disabled) li.setAttribute('aria-disabled', 'true');
+      list.append(li);
+    }
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => {
+      const li = e.target.closest('[role=option]');
+      if (!li || li.getAttribute('aria-disabled') === 'true') return;
+      choose(select, Number(li.dataset.index));
+      close(true);
+    });
+    let typed = '', typedAt = 0;
+    list.addEventListener('keydown', (e) => {
+      const items = options();
+      const at = items.indexOf(document.activeElement);
+      const go = (n) => { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, n))]?.focus(); };
+      if (e.key === 'ArrowDown') go(at + 1);
+      else if (e.key === 'ArrowUp') go(at - 1);
+      else if (e.key === 'Home' || e.key === 'PageUp') go(0);
+      else if (e.key === 'End' || e.key === 'PageDown') go(items.length - 1);
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (items[at]) choose(select, Number(items[at].dataset.index));
+        close(true);
+      } else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'Tab') close(false);
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const now = Date.now();
+        typed = (now - typedAt > 700 ? '' : typed) + e.key.toLowerCase();
+        typedAt = now;
+        const hit = items.find((li) => li.textContent.trim().toLowerCase().startsWith(typed));
+        if (hit) hit.focus();
+      }
+    });
+    document.body.append(list);
+    open = { select, button, list };
+    button.setAttribute('aria-expanded', 'true');
+    button.closest('.dd')?.classList.add('is-open');
+    place();
+    const current = list.querySelector('[aria-selected=true]') || options()[0];
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const sync = (select) => {
+    const button = select._ddButton;
+    if (!button) return;
+    const opt = select.options[select.selectedIndex];
+    button.querySelector('.dd-value').textContent = opt ? opt.textContent : '';
+    button.classList.toggle('is-placeholder', !opt || opt.value === '');
+    button.disabled = select.disabled;
+  };
+
+  const enhance = (select) => {
+    if (select._ddButton || select.multiple || select.size > 1 || select.hasAttribute('data-native')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'dd';
+    select.before(wrap);
+    wrap.append(select);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dd-button';
+    button.id = `dd-button-${++counter}`;
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    const label = select.labels?.[0];
+    const labelText = (label?.querySelector(':scope > span:not(.dd), :scope > .field-label')?.textContent
+      || select.getAttribute('aria-label') || label?.textContent || '').trim();
+    if (labelText) button.dataset.label = labelText;
+    const value = document.createElement('span');
+    value.className = 'dd-value';
+    button.append(value);
+    button.insertAdjacentHTML('beforeend', '<svg class="dd-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    button.setAttribute('aria-label', labelText ? `${labelText}: ` : '');
+    wrap.append(button);
+    select._ddButton = button;
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    select.classList.add('dd-native');
+    const updateLabel = () => {
+      const opt = select.options[select.selectedIndex];
+      button.setAttribute('aria-label', `${labelText ? labelText + ': ' : ''}${opt ? opt.textContent : ''}`);
+    };
+    const origSync = () => { sync(select); updateLabel(); };
+    select._ddSync = origSync;
+    origSync();
+
+    button.addEventListener('click', () => (open?.button === button ? close(true) : show(select, button)));
+    button.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show(select, button); }
+    });
+    select.addEventListener('change', origSync);
+    select.addEventListener('focus', () => button.focus());
+    select.addEventListener('invalid', () => button.classList.add('is-invalid'));
+    select.form?.addEventListener('reset', () => setTimeout(origSync));
+    select.form?.addEventListener('submit', () => setTimeout(origSync));
+  };
+
+  document.addEventListener('pointerdown', (e) => {
+    if (open && !open.list.contains(e.target) && !open.button.contains(e.target)) close(false);
+  });
+  window.addEventListener('resize', () => close(false));
+  window.addEventListener('scroll', place, { passive: true });
+
+  return { enhance };
+})();
+
+function enhanceSelects(root) {
+  for (const select of root.querySelectorAll('select')) dropdown.enhance(select);
 }
 
 initDynamic(document);

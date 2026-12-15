@@ -62,7 +62,7 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <label class="file-button">
           <input type="file" name="avatar" accept="image/*" required data-autosubmit>
-          <span>Bild auswählen</span>
+          <span><%- icon('image') %>Bild auswählen</span>
         </label>
         <noscript><button class="button button-small" type="submit">Hochladen</button></noscript>
       </form>
