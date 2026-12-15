@@ -12,12 +12,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hakushiidev/Heartspace.git"
+    "url": "git+https://github.com/hakushiidev/Heartplace.git"
   },
   "bugs": {
-    "url": "https://github.com/hakushiidev/Heartspace/issues"
+    "url": "https://github.com/hakushiidev/Heartplace/issues"
   },
-  "homepage": "https://github.com/hakushiidev/Heartspace#readme",
+  "homepage": "https://github.com/hakushiidev/Heartplace#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",

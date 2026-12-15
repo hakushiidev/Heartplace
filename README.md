@@ -13,7 +13,8 @@ Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ N
 ## 1. Datenbank vorbereiten (als Admin)
 
 Die App legt **keine** Tabellen an. Das Schema liegt in `db/` und wird vom
-Datenbank-Admin ausgeführt. `webuser` bekommt dabei nur Lese- und Schreibrechte
+Datenbank-Admin ausgeführt. Die Dateien findest du im Repo unter `db/`
+(oder direkt: `https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/db/001_init.sql`). `webuser` bekommt dabei nur Lese- und Schreibrechte
 (`SELECT`, `INSERT`, `UPDATE`, bei Sitzungen auch `DELETE`), aber kein `CREATE`.
 
 ```sql
@@ -58,21 +59,49 @@ openssl rand -hex 48   # Ergebnis als SESSION_SECRET eintragen
 
 ## 3. Starten
 
-```bash
-docker compose up -d --build
-```
-
-Mit eigener Postgres-Instanz im selben Stack (dann `DB_HOST=db` setzen):
+Auf dem NAS brauchst du nur zwei Dateien in einem Ordner: `compose.yaml` und `.env`.
+Das fertige Image baut GitHub Actions bei jedem Push und lädt es nach
+`ghcr.io/hakushiidev/heartplace` (für Intel/AMD und ARM).
 
 ```bash
-docker compose --profile db up -d --build
+mkdir -p /volume1/docker/heartplace && cd /volume1/docker/heartplace
+curl -fsSLO https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/compose.yaml
+curl -fsSL  https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/.env.example -o .env
+# .env anpassen, dann:
+sudo docker compose up -d
 ```
-
-Diese Instanz legt `webuser` mit vollen Rechten an. Wer die Trennung
-Admin/`webuser` auch hier will, legt Datenbank und Rollen besser auf der
-bestehenden NAS-Datenbank an.
 
 Prüfen: `curl http://<nas-ip>:3000/healthz` sollte `{"status":"ok"}` liefern.
+
+### Automatische Updates
+
+Der Container `heartplace-watchtower` ([nickfedor/watchtower](https://github.com/nicholas-fedor/watchtower),
+gepflegter Fork des archivierten containrrr/watchtower) prüft alle 5 Minuten, ob es
+ein neues `latest`-Image gibt. Wenn ja, lädt er es, startet die App damit neu und
+löscht das alte Image. Er fasst nur Container mit dem Label
+`com.centurylinklabs.watchtower.enable=true` an, also keine anderen Container auf dem NAS.
+
+Ablauf eines Updates: Push auf den Standard-Branch → GitHub Actions testet und baut
+→ neues `latest` auf ghcr.io → spätestens 5 Minuten später läuft es auf dem NAS.
+Schlagen die Tests fehl, wird kein Image veröffentlicht.
+
+Logs: `sudo docker logs heartplace-watchtower`
+
+### Image ist privat?
+
+Das erste von GitHub veröffentlichte Paket kann privat sein. Dann gilt eins von beiden:
+
+- **Öffentlich machen** (einfachste Lösung, der Code ist ohnehin öffentlich): auf GitHub
+  unter Profil → Packages → `heartplace` → Package settings → Change visibility → Public.
+- **Oder anmelden:** `sudo docker login ghcr.io` mit GitHub-Benutzername und einem Token
+  mit `read:packages`. Dem Watchtower dann zusätzlich die Login-Daten geben:
+  `- /root/.docker/config.json:/config.json:ro` unter `volumes`.
+
+### Selbst bauen (ohne Registry)
+
+```bash
+docker build -t ghcr.io/hakushiidev/heartplace:latest .
+```
 
 ## 4. VPS-Reverse-Proxy
 

@@ -2,8 +2,7 @@ name: heartplace
 
 services:
   app:
-    build: .
-    image: heartplace:latest
+    image: ghcr.io/hakushiidev/heartplace:latest
     container_name: heartplace-app
     restart: unless-stopped
     env_file: .env
@@ -13,24 +12,21 @@ services:
     ports:
       # Port auf dem NAS, den der VPS über WireGuard erreicht
       - "${APP_PORT:-3000}:3000"
+    labels:
+      # Nur Container mit diesem Label werden vom Watchtower aktualisiert
+      com.centurylinklabs.watchtower.enable: "true"
 
-  # Optional: eigene Postgres-Instanz in diesem Stack.
-  # Nur nötig, wenn noch keine Datenbank auf dem NAS läuft.
-  # Starten mit:  docker compose --profile db up -d
-  # Dann in der .env DB_HOST=db setzen.
-  db:
-    profiles: ["db"]
-    image: postgres:16-alpine
-    container_name: heartplace-db
+  # Prüft alle 5 Minuten, ob es ein neues Image gibt, und startet die App
+  # dann mit dem neuen Image neu. Andere Container auf dem NAS bleiben
+  # unberührt (nur Container mit dem Label oben).
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: heartplace-watchtower
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Europe/Berlin
+      WATCHTOWER_POLL_INTERVAL: 300
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - /var/run/docker.sock:/var/run/docker.sock
