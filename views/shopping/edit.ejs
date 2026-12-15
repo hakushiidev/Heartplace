@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/shopping">← Einkaufsliste</a></p>
+  <h1>Eintrag bearbeiten</h1>
+  <form class="panel form-grid" method="post" action="/shopping/<%= item.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field field-wide"><span>Was?</span><input type="text" name="name" maxlength="120" value="<%= item.name %>" required></label>
+    <label class="field"><span>Menge</span><input type="text" name="quantity" maxlength="40" value="<%= item.quantity %>"></label>
+    <label class="field"><span>Kategorie</span>
+      <select name="category">
+        <option value="">Sonstiges</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= item.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <div class="form-actions field-wide">
+      <button class="button" type="submit">Speichern</button>
+      <a class="button button-secondary" href="/shopping">Abbrechen</a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

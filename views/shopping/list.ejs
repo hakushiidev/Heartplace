@@ -1,0 +1,43 @@
+<div id="shopping-list" class="shopping-list" aria-live="polite">
+  <% const row = (it) => { %>
+    <li class="shop-item<%= it.done ? ' is-done' : '' %>">
+      <form method="post" action="/shopping/<%= it.id %>/toggle" data-live>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (showDone) { %><input type="hidden" name="show_done" value="1"><% } %>
+        <button class="check-button" type="submit" aria-pressed="<%= it.done %>" aria-label="<%= it.name %> <%= it.done ? 'wieder auf die Liste' : 'abhaken' %>"></button>
+      </form>
+      <span class="shop-name"><%= it.name %><% if (it.quantity) { %> <span class="shop-qty"><%= it.quantity %></span><% } %></span>
+      <a class="icon-button" href="/shopping/<%= it.id %>/edit" aria-label="<%= it.name %> bearbeiten">✎</a>
+      <form method="post" action="/shopping/<%= it.id %>/delete" data-live>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="icon-button" type="submit" aria-label="<%= it.name %> löschen">×</button>
+      </form>
+    </li>
+  <% }; %>
+
+  <% if (!groups.length) { %>
+    <p class="empty-inline">Die Liste ist leer. Was braucht ihr?</p>
+  <% } %>
+  <% for (const g of groups) { %>
+    <section class="shop-group">
+      <h2 class="shop-group-title"><%= g.label %> <span class="muted">(<%= g.items.length %>)</span></h2>
+      <ul class="shop-items"><% for (const it of g.items) row(it); %></ul>
+    </section>
+  <% } %>
+
+  <% if (done.length) { %>
+    <section class="shop-group shop-done">
+      <div class="shop-done-head">
+        <h2 class="shop-group-title">Erledigt <span class="muted">(<%= done.length %>)</span></h2>
+        <div class="shop-done-actions">
+          <a class="quiet-link small" href="/shopping<%= showDone ? '' : '?done=1' %>"><%= showDone ? 'Ausblenden' : 'Anzeigen' %></a>
+          <form method="post" action="/shopping/clear-done" data-live>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="link-button small" type="submit">Erledigte löschen</button>
+          </form>
+        </div>
+      </div>
+      <% if (showDone) { %><ul class="shop-items"><% for (const it of done) row(it); %></ul><% } %>
+    </section>
+  <% } %>
+</div>

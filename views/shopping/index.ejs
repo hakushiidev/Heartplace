@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <h1>Einkaufsliste</h1>
+  <p class="lead">Gemeinsam und live: Was einer abhakt, sieht der andere sofort. <span class="live-status" data-live-status hidden>● live</span></p>
+
+  <form class="shop-add panel" method="post" action="/shopping" data-live data-reset>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field shop-add-name"><span>Was?</span>
+      <input type="text" name="name" maxlength="120" placeholder="z. B. 2 Liter Milch" required autocomplete="off">
+    </label>
+    <label class="field shop-add-qty"><span>Menge</span>
+      <input type="text" name="quantity" maxlength="40" placeholder="optional" autocomplete="off">
+    </label>
+    <label class="field shop-add-cat"><span>Kategorie</span>
+      <select name="category" data-keep>
+        <option value="">Sonstiges</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>"><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <button class="button" type="submit">Hinzufügen</button>
+  </form>
+
+  <div data-live-list="/shopping?partial=1<%= showDone ? '&done=1' : '' %>" data-live-events="/shopping/events">
+    <%- include('list') %>
+  </div>
+</main>
+<%- include('../partials/foot') %>

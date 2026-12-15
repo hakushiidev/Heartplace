@@ -14,6 +14,7 @@ const { tripExtras } = require('./routes/trips');
 const { photosRouter } = require('./routes/photos');
 const { memoriesRouter } = require('./routes/memories');
 const { calendarRouter, eventExtras, reminders } = require('./routes/calendar');
+const { shoppingRouter } = require('./routes/shopping');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
 const { SECTIONS, locate } = require('./sections');
@@ -94,6 +95,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(photosRouter(pool, { uploadDir: config.uploadDir }));
   app.use(memoriesRouter(pool, { uploadDir: config.uploadDir }));
   app.use(calendarRouter(pool));
+  app.use(shoppingRouter(pool));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

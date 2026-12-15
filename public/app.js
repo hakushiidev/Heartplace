@@ -240,3 +240,63 @@ document.addEventListener('keydown', (e) => {
   const link = document.querySelector(`[data-key="${e.key}"]`);
   if (link) link.click();
 });
+
+// Live-Listen (Einkaufsliste): Formulare per fetch absenden, Liste bei
+// Änderungen (auch vom Partner) neu laden.
+for (const holder of document.querySelectorAll('[data-live-list]')) {
+  const listUrl = holder.dataset.liveList;
+  const status = document.querySelector('[data-live-status]');
+  let loading = null;
+
+  const refresh = async () => {
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        const res = await fetch(listUrl, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+        if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
+          const html = await res.text();
+          const focusedAction = document.activeElement?.closest('form')?.getAttribute('action');
+          holder.innerHTML = html;
+          if (focusedAction) holder.querySelector(`form[action="${focusedAction}"] button`)?.focus();
+        }
+      } finally {
+        loading = null;
+      }
+    })();
+    return loading;
+  };
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!form.matches('form[data-live]') || event.defaultPrevented) return;
+    event.preventDefault();
+    const body = new URLSearchParams(new FormData(form));
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body,
+        headers: { 'x-live': '1' },
+        credentials: 'same-origin',
+      });
+      if (!res.ok && res.status !== 204) throw new Error(String(res.status));
+      if (form.hasAttribute('data-reset')) {
+        for (const el of form.elements) {
+          if (el.name && el.type !== 'hidden' && !el.hasAttribute('data-keep')) el.value = '';
+        }
+        form.querySelector('input[type=text]')?.focus();
+      }
+      await refresh();
+    } catch {
+      form.submit(); // Fallback ohne JavaScript-Weg
+    }
+  });
+
+  if ('EventSource' in window) {
+    const source = new EventSource(holder.dataset.liveEvents);
+    source.addEventListener('change', () => refresh());
+    source.addEventListener('open', () => { if (status) status.hidden = false; });
+    source.addEventListener('error', () => { if (status) status.hidden = true; });
+    window.addEventListener('pagehide', () => source.close());
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}

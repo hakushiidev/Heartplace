@@ -154,7 +154,7 @@ function display(field, value, ctx) {
 
 /** "200 g Mehl" → { qty: '200 g', name: 'Mehl' } */
 function splitQuantity(line) {
-  const m = line.match(/^([\d.,/½¼¾⅓⅔-]+\s*(?:kg|g|mg|l|ml|cl|dl|EL|TL|Prise|Prisen|Stk\.?|Stück|Pck\.?|Päckchen|Dose|Dosen|Becher|Bund|Zehe|Zehen|Scheibe|Scheiben|Tasse|Tassen)?\.?)\s+(.+)$/i);
+  const m = line.match(/^([\d.,/½¼¾⅓⅔-]+\s*(?:kg|g|mg|l|ml|cl|dl|Liter|Flasche|Flaschen|Packung|Packungen|Pkg\.?|Glas|Gläser|Beutel|Netz|Kopf|EL|TL|Prise|Prisen|Stk\.?|Stück|Pck\.?|Päckchen|Dose|Dosen|Becher|Bund|Zehe|Zehen|Scheibe|Scheiben|Tasse|Tassen)?\.?)\s+(.+)$/i);
   return m ? { qty: m[1], name: m[2] } : { qty: '', name: line };
 }
 
