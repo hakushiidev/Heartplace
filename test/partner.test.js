@@ -80,7 +80,7 @@ test('Einladung erstellen, annehmen: beide sind verbunden', async () => {
 
   const homeA = await a.get('/').expect(200);
   assert.match(homeA.text, /Mia &amp; Ben/);
-  assert.match(homeA.text, /Verbunden seit/);
+  assert.match(homeA.text, /Zusammen seit/); // Dashboard
 
   const { rows } = await adminPool.query(
     'SELECT count(DISTINCT couple_id)::int AS couples, count(*)::int AS users FROM users WHERE couple_id IS NOT NULL',

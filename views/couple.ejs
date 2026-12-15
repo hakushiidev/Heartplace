@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="page">
+  <%- include('partials/flash') %>
+  <h1>Unser Paar</h1>
+  <p class="lead"><%= user.display_name %> &amp; <%= partner.display_name %> · verbunden seit <%= formatDate(partner.connected_at) %></p>
+  <section class="panel" aria-labelledby="since-title">
+    <h2 id="since-title">Zusammen seit</h2>
+    <p class="panel-text">Euer Jahrestag. Er wird für den Zähler, den Countdown und den Kalender verwendet und gilt für euch beide.</p>
+    <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
+    <form method="post" action="/couple">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Datum</span><input type="date" name="together_since" value="<%= togetherSince %>" max="<%= today %>"></label>
+      <button class="button button-secondary" type="submit">Speichern</button>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="disconnect-title">
+    <h2 id="disconnect-title">Verbindung</h2>
+    <p class="panel-text">Wenn ihr die Verbindung trennt, bleiben alle Inhalte erhalten. Verbindet ihr euch wieder, ist alles wieder da.</p>
+    <p><a class="quiet-link" href="/partner/disconnect">Verbindung trennen …</a></p>
+  </section>
+</main>
+<%- include('partials/foot') %>

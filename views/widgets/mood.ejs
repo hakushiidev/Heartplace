@@ -1,0 +1,33 @@
+<div class="moods">
+  <div class="mood-person">
+    <span class="mood-emoji" aria-hidden="true"><%= d.mine ? d.mine.info.emoji : '·' %></span>
+    <span><strong>Du</strong><br><span class="muted small"><%= d.mine ? d.mine.info.label : 'Noch nicht gesetzt' %></span></span>
+  </div>
+  <% if (partner) { %>
+    <div class="mood-person">
+      <span class="mood-emoji" aria-hidden="true"><%= d.theirs ? d.theirs.info.emoji : '·' %></span>
+      <span><strong><%= partner.display_name %></strong><br>
+        <span class="muted small"><%= d.theirs ? d.theirs.info.label : 'Noch nicht gesetzt' %></span>
+        <% if (d.theirs && d.theirs.note) { %><br><span class="small">„<%= d.theirs.note %>“</span><% } %>
+      </span>
+    </div>
+  <% } %>
+</div>
+<details class="add-box">
+  <summary>Wie geht es dir?</summary>
+  <form method="post" action="/mood" class="stack-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <fieldset class="mood-choices">
+      <legend class="visually-hidden">Stimmung</legend>
+      <% for (const m of d.moods) { %>
+        <label class="mood-choice" title="<%= m.label %>">
+          <input type="radio" name="mood" value="<%= m.value %>" <%= d.mine && d.mine.mood === m.value ? 'checked' : '' %> required>
+          <span><span aria-hidden="true"><%= m.emoji %></span> <%= m.label %></span>
+        </label>
+      <% } %>
+    </fieldset>
+    <label class="visually-hidden" for="mood-note">Notiz (optional)</label>
+    <input id="mood-note" class="text-input" type="text" name="note" maxlength="140" placeholder="Kurze Notiz (optional)" value="<%= d.mine ? d.mine.note : '' %>">
+    <button class="button button-small" type="submit">Teilen</button>
+  </form>
+</details>

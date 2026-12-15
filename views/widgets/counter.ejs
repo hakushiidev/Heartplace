@@ -1,0 +1,7 @@
+<% const plural = (n, one, many) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`; %>
+<p class="big-number"><%= d.total.toLocaleString('de-DE') %> <span><%= d.total === 1 ? 'Tag' : 'Tage' %></span></p>
+<p class="widget-sub">
+  <%= [d.years && plural(d.years, 'Jahr', 'Jahre'), d.months && plural(d.months, 'Monat', 'Monate'), (d.days || (!d.years && !d.months)) && plural(d.days, 'Tag', 'Tage')].filter(Boolean).join(', ') %>
+  · seit <%= formatDate(d.since) %>
+</p>
+<% if (!d.exact) { %><p class="widget-hint"><a href="/couple">Euren Jahrestag eintragen</a> – bisher zählt der Tag eurer Verbindung in Heartplace.</p><% } %>

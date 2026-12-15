@@ -1,0 +1,8 @@
+<% const pct = d.total ? Math.round(d.done / d.total * 100) : 0; %>
+<% if (!d.total) { %>
+  <p class="muted">Noch leer. <a href="/bucket/new">Was wollt ihr einmal erleben?</a></p>
+<% } else { %>
+  <p class="big-number"><%= d.done %> <span>von <%= d.total %></span></p>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= pct %>" aria-label="Bucket List erledigt"><span style="width: <%= pct %>%"></span></div>
+  <% if (d.next_title) { %><p class="widget-sub">Als Nächstes: <a href="/bucket"><%= d.next_title %></a></p><% } %>
+<% } %>

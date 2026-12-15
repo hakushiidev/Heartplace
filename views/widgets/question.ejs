@@ -1,0 +1,27 @@
+<p class="question"><%= d.question %></p>
+<% if (d.mine) { %>
+  <div class="answers">
+    <div class="answer answer-mine"><span class="answer-who">Du</span><p class="prose"><%= d.mine.answer %></p></div>
+    <% if (d.theirs) { %>
+      <div class="answer"><span class="answer-who"><%= partner.display_name %></span><p class="prose"><%= d.theirs.answer %></p></div>
+    <% } else { %>
+      <p class="muted small"><%= partner.display_name %> hat noch nicht geantwortet.</p>
+    <% } %>
+  </div>
+  <details class="add-box"><summary>Antwort ändern</summary>
+    <form method="post" action="/daily-question" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="visually-hidden" for="answer-edit">Deine Antwort</label>
+      <textarea id="answer-edit" name="answer" rows="2" maxlength="1000"><%= d.mine.answer %></textarea>
+      <button class="button button-small" type="submit">Speichern</button>
+    </form>
+  </details>
+<% } else { %>
+  <form method="post" action="/daily-question" class="stack-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="visually-hidden" for="answer-new">Deine Antwort</label>
+    <textarea id="answer-new" name="answer" rows="2" maxlength="1000" placeholder="Deine Antwort …" required></textarea>
+    <button class="button button-small" type="submit">Antworten</button>
+  </form>
+  <p class="muted small"><%= d.partnerAnswered ? `${partner.display_name} hat schon geantwortet – du siehst die Antwort, sobald du selbst geantwortet hast.` : 'Die Antwort deines Gegenübers siehst du, sobald du selbst geantwortet hast.' %></p>
+<% } %>

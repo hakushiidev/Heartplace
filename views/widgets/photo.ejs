@@ -1,0 +1,8 @@
+<% if (d.photo) { %>
+  <a class="widget-photo" href="/photos/<%= d.photo.id %>">
+    <img src="/media/<%= d.photo.media_id %>/1600" alt="<%= d.photo.caption || 'Paarfoto' %>" loading="lazy">
+  </a>
+  <% if (d.photo.caption) { %><p class="widget-sub"><%= d.photo.caption %></p><% } %>
+<% } else { %>
+  <p class="muted">Noch keine Fotos. <a href="/photos/upload">Ladet euer erstes Bild hoch</a>.</p>
+<% } %>

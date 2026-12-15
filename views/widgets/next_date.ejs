@@ -1,0 +1,8 @@
+<% if (d.next) { %>
+  <p class="big-number"><%= d.days === 0 ? 'Heute' : d.days === 1 ? 'Morgen' : d.days %> <% if (d.days > 1) { %><span>Tage</span><% } %></p>
+  <p class="widget-sub"><a href="<%= d.next.url %>"><strong><%= d.next.title %></strong></a><br>
+    <span class="muted"><%= formatDate(d.next.date, { weekday: true }) %><%= d.next.start ? `, ${d.next.start} Uhr` : '' %></span></p>
+<% } else { %>
+  <p class="muted">Kein Date geplant.</p>
+  <p><a href="/dates/random">Zufällige Idee ziehen</a> · <a href="/dates/new">Date planen</a></p>
+<% } %>

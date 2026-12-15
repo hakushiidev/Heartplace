@@ -66,7 +66,7 @@ test('Live: Änderung wird an offene Verbindungen gesendet', async () => {
         });
       });
       req.on('error', (e) => { if (e.code !== 'ECONNRESET') reject(e); });
-      setTimeout(() => reject(new Error('Keine Live-Nachricht')), 5000);
+      setTimeout(() => reject(new Error('Keine Live-Nachricht')), 5000).unref();
     });
     assert.match(await received, /event: change/);
   } finally {

@@ -15,6 +15,7 @@
     </summary>
     <div class="usermenu-panel">
       <a href="/profile">Profil</a>
+      <% if (user.couple_id) { %><a href="/couple">Unser Paar</a><% } %>
       <a href="/settings">Einstellungen</a>
       <form method="post" action="/logout">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">

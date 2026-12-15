@@ -15,6 +15,7 @@ const { photosRouter } = require('./routes/photos');
 const { memoriesRouter } = require('./routes/memories');
 const { calendarRouter, eventExtras, reminders } = require('./routes/calendar');
 const { shoppingRouter } = require('./routes/shopping');
+const { dashboardRouter } = require('./routes/dashboard');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
 const { SECTIONS, locate } = require('./sections');
@@ -89,6 +90,7 @@ function createApp({ pool, config, rateLimitMax }) {
 
   app.use(authRouter(pool, { rateLimitMax }));
 
+  app.use(dashboardRouter(pool));
   app.use(partnerRouter(pool, { rateLimitMax }));
   app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
   app.use(hubRouter(pool));

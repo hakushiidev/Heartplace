@@ -1,0 +1,16 @@
+<% if (!d.items.length) { %>
+  <p class="muted">Noch keine Momente. <a href="/memories/cards/new">Haltet euren ersten fest</a>.</p>
+<% } else { %>
+  <ul class="mini-cards">
+    <% for (const m of d.items) { %>
+      <li>
+        <a href="/memories/cards/<%= m.id %>">
+          <% if (m.media_id) { %><img src="/media/<%= m.media_id %>/400" alt="" loading="lazy"><% } else { %><span class="mini-placeholder" aria-hidden="true">♡</span><% } %>
+          <strong><%= m.title %></strong>
+          <span class="muted small"><%= formatDate(m.happened_on) %></span>
+        </a>
+      </li>
+    <% } %>
+  </ul>
+  <p class="widget-more"><a href="/timeline">Zur Timeline →</a></p>
+<% } %>

@@ -1,0 +1,120 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="page page-wide dashboard<%= edit ? ' is-editing' : '' %>">
+  <%- include('partials/flash') %>
+  <div class="page-head dash-head">
+    <div>
+      <p class="dash-greeting"><%= user.display_name %> &amp; <%= partner ? partner.display_name : '' %></p>
+      <h1><%= formatDate(today, { weekday: true }) %></h1>
+    </div>
+    <div class="page-actions">
+      <% if (edit) { %>
+        <a class="button" href="/">Fertig</a>
+      <% } else { %>
+        <a class="button button-ghost" href="/?edit=1">Anpassen</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (edit) { %>
+    <p class="notice notice-info">Ordne die Widgets mit den Pfeilen oder per Ziehen, ändere die Größe, blende sie aus oder entferne sie. Die Anordnung gilt nur für dich.</p>
+  <% } %>
+
+  <div class="dash-grid" <%- edit ? 'data-dash-sortable' : '' %>>
+    <% widgets.forEach((w, i) => { %>
+      <section class="widget widget-<%= w.type %> size-<%= w.size %><%= w.hidden ? ' is-hidden' : '' %>" id="w-<%= w.type %>" data-type="<%= w.type %>" aria-labelledby="wt-<%= w.type %>" <%- edit ? 'draggable="true"' : '' %>>
+        <header class="widget-head">
+          <h2 id="wt-<%= w.type %>"><%= w.def.label %></h2>
+          <% if (w.hidden) { %><span class="badge">Ausgeblendet</span><% } %>
+        </header>
+        <div class="widget-body">
+          <% if (w.data.error) { %>
+            <p class="muted">Konnte gerade nicht geladen werden.</p>
+          <% } else { %>
+            <%- include(`widgets/${w.type}`, { d: w.data, w }) %>
+          <% } %>
+        </div>
+        <% if (edit) { %>
+          <div class="widget-edit">
+            <div class="widget-edit-row">
+              <form method="post" action="/dashboard/widgets/<%= w.type %>/move">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-button" name="dir" value="up" type="submit" aria-label="<%= w.def.label %> nach vorne" <%= i === 0 ? 'disabled' : '' %>>↑</button>
+                <button class="icon-button" name="dir" value="down" type="submit" aria-label="<%= w.def.label %> nach hinten" <%= i === widgets.length - 1 ? 'disabled' : '' %>>↓</button>
+              </form>
+              <form method="post" action="/dashboard/widgets/<%= w.type %>/size" class="segmented segmented-small" aria-label="Größe">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <% for (const s of sizes) { %>
+                  <button class="segment" type="submit" name="size" value="<%= s %>" aria-pressed="<%= w.size === s %>"><%= sizeLabels[s] %></button>
+                <% } %>
+              </form>
+            </div>
+            <div class="widget-edit-row">
+              <form method="post" action="/dashboard/widgets/<%= w.type %>/toggle">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="link-button" type="submit"><%= w.hidden ? 'Einblenden' : 'Ausblenden' %></button>
+              </form>
+              <form method="post" action="/dashboard/widgets/<%= w.type %>/remove">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="link-button" type="submit">Entfernen</button>
+              </form>
+            </div>
+            <% if (w.def.config) { %>
+              <form method="post" action="/dashboard/widgets/<%= w.type %>/config" class="widget-config">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <% for (const f of w.def.config) { %>
+                  <% if (f.type === 'select') { %>
+                    <label class="field"><span><%= f.label %></span>
+                      <select name="<%= f.name %>">
+                        <% for (const o of f.options) { %><option value="<%= o %>" <%= (w.config[f.name] || f.default) === o ? 'selected' : '' %>><%= o %><%= f.suffix ? ` ${f.suffix}` : '' %></option><% } %>
+                      </select>
+                    </label>
+                  <% } else if (f.type === 'photo') { %>
+                    <fieldset class="photo-picker">
+                      <legend><%= f.label %></legend>
+                      <label class="photo-pick"><input type="radio" name="<%= f.name %>" value="" <%= !w.config[f.name] ? 'checked' : '' %>><span class="photo-pick-auto">Automatisch</span></label>
+                      <% for (const p of photos) { %>
+                        <label class="photo-pick"><input type="radio" name="<%= f.name %>" value="<%= p.id %>" <%= String(w.config[f.name]) === String(p.id) ? 'checked' : '' %>><img src="/media/<%= p.media_id %>/400" alt="Foto <%= p.id %>" loading="lazy"></label>
+                      <% } %>
+                    </fieldset>
+                  <% } %>
+                <% } %>
+                <button class="button button-small button-secondary" type="submit">Übernehmen</button>
+              </form>
+            <% } %>
+          </div>
+        <% } %>
+      </section>
+    <% }) %>
+  </div>
+
+  <% if (!widgets.length && !edit) { %>
+    <div class="empty"><p>Dein Dashboard ist leer.</p><a class="button" href="/?edit=1">Widgets hinzufügen</a></div>
+  <% } %>
+
+  <% if (edit) { %>
+    <section class="panel" aria-labelledby="add-title">
+      <h2 id="add-title">Widget hinzufügen</h2>
+      <% if (!available.length) { %>
+        <p class="panel-text">Alle Widgets sind schon auf deinem Dashboard.</p>
+      <% } else { %>
+        <ul class="add-widgets">
+          <% for (const a of available) { %>
+            <li>
+              <form method="post" action="/dashboard/widgets/add">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="type" value="<%= a.type %>">
+                <button class="add-widget" type="submit"><strong><%= a.label %></strong><span><%= a.description %></span></button>
+              </form>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+      <form method="post" action="/dashboard/reset">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="link-button" type="submit" data-confirm="Dashboard auf den Ausgangszustand zurücksetzen?">Auf Standard zurücksetzen</button>
+      </form>
+    </section>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

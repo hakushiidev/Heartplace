@@ -1,0 +1,14 @@
+<% if (!d.items.length) { %>
+  <p class="muted">In den nächsten <%= d.days %> Tagen steht nichts an.</p>
+<% } else { %>
+  <ul class="upcoming">
+    <% for (const i of d.items) { %>
+      <li>
+        <span class="upcoming-date"><%= i.date === today ? 'Heute' : formatDate(i.date, { weekday: true, year: false }) %><%= i.start ? `, ${i.start}` : '' %></span>
+        <% if (i.url) { %><a class="cal-entry cat-<%= i.category %>" href="<%= i.url %>"><%= i.title %></a><% } else { %><span class="cal-entry cat-<%= i.category %>"><%= i.title %></span><% } %>
+      </li>
+    <% } %>
+  </ul>
+  <% if (d.more) { %><p class="muted small">und <%= d.more %> weitere</p><% } %>
+<% } %>
+<p class="widget-more"><a href="/calendar">Zum Kalender →</a></p>

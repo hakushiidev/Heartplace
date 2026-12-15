@@ -300,3 +300,43 @@ for (const holder of document.querySelectorAll('[data-live-list]')) {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
+
+// Dashboard: Widgets per Ziehen sortieren (im Bearbeitungsmodus)
+for (const grid of document.querySelectorAll('[data-dash-sortable]')) {
+  const csrf = document.querySelector('input[name=_csrf]')?.value;
+  let dragged = null;
+  grid.addEventListener('dragstart', (e) => {
+    dragged = e.target.closest('.widget');
+    if (!dragged) return;
+    dragged.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragged.dataset.type);
+  });
+  grid.addEventListener('dragover', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    const over = e.target.closest('.widget');
+    if (!over || over === dragged) return;
+    const rect = over.getBoundingClientRect();
+    const after = (e.clientY - rect.top) / rect.height > 0.5 || (e.clientX - rect.left) / rect.width > 0.6;
+    over.parentNode.insertBefore(dragged, after ? over.nextSibling : over);
+  });
+  grid.addEventListener('dragend', async () => {
+    if (!dragged) return;
+    dragged.classList.remove('is-dragging');
+    dragged = null;
+    const order = [...grid.querySelectorAll('.widget')].map((w) => w.dataset.type);
+    try {
+      const res = await fetch('/dashboard/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+        body: JSON.stringify({ order }),
+        credentials: 'same-origin',
+      });
+      if (!res.ok) throw new Error();
+      location.reload(); // Pfeil-Knöpfe aktualisieren
+    } catch {
+      location.reload();
+    }
+  });
+}

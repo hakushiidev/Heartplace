@@ -1,0 +1,13 @@
+<% if (!d.list.length) { %>
+  <p class="muted">Tragt euren <a href="/couple">Jahrestag</a> ein oder legt Geburtstage im <a href="/calendar/events/new">Kalender</a> an.</p>
+<% } else { %>
+  <ul class="countdown-list">
+    <% for (const c of d.list) { %>
+      <li>
+        <span class="countdown-days"><%= c.days === 0 ? 'Heute!' : c.days === 1 ? 'Morgen' : `${c.days} Tage` %></span>
+        <span class="countdown-title"><%= c.title %></span>
+        <span class="muted small"><%= formatDate(c.date, { weekday: true }) %></span>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
