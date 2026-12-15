@@ -19,12 +19,12 @@ Datenbank-Admin ausgeführt. `webuser` bekommt dabei nur Lese- und Schreibrechte
 ```sql
 -- einmalig, als Admin
 CREATE ROLE webuser LOGIN PASSWORD 'dein-db-passwort';   -- falls noch nicht vorhanden
-CREATE DATABASE heartplace;
-GRANT CONNECT ON DATABASE heartplace TO webuser;
+CREATE DATABASE heartplace_db;                         -- falls noch nicht vorhanden
+GRANT CONNECT ON DATABASE heartplace_db TO webuser;
 ```
 
 ```bash
-psql -h <nas-ip> -U <admin> -d heartplace -f db/001_init.sql
+psql -h <nas-ip> -U <admin> -d heartplace_db -f db/001_init.sql
 ```
 
 Spätere Schemaänderungen kommen als neue, fortlaufend nummerierte Dateien
@@ -52,7 +52,7 @@ openssl rand -hex 48   # Ergebnis als SESSION_SECRET eintragen
 | `COOKIE_SECURE` | `true` bei HTTPS über die Domain (Standard). `false` nur zum lokalen Testen über `http://` |
 | `TRUST_PROXY` | Anzahl der Proxies vor der App, hier `1` (VPS) |
 | `DB_HOST` | IP der Datenbank auf dem NAS. **Nicht** `localhost` |
-| `DB_PORT` / `DB_NAME` | Standard `5432` / `heartplace` |
+| `DB_PORT` / `DB_NAME` | Standard `5432` / `heartplace_db` |
 | `DB_USER` / `DB_PASSWORD` | `webuser` und dessen Passwort |
 | `DB_SSL` | `true`, falls Postgres SSL erzwingt |
 
