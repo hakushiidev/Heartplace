@@ -1,0 +1,54 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Zeitkapseln</h1>
+      <p class="lead">Nachrichten und Bilder an die Zukunft. Bis zum Stichtag bleiben sie versiegelt – auch für dich.</p>
+    </div>
+    <div class="page-actions"><a class="button" href="/capsules/new">Neue Zeitkapsel</a></div>
+  </div>
+
+  <% const recipientLabel = (c) => c.recipient_id === null ? 'Für euch beide' : String(c.recipient_id) === String(user.id) ? (String(c.created_by) === String(user.id) ? 'Für dich selbst' : 'Für dich') : `Für ${partner ? partner.display_name : 'deinen Partner'}`; %>
+
+  <% if (!sealed.length && !opened.length) { %>
+    <div class="empty"><p>Noch keine Zeitkapseln. Schreibt euch etwas für den nächsten Jahrestag.</p><a class="button" href="/capsules/new">Zeitkapsel erstellen</a></div>
+  <% } %>
+
+  <% if (sealed.length) { %>
+    <section aria-labelledby="sealed-title">
+      <h2 id="sealed-title">Versiegelt</h2>
+      <ul class="capsule-grid">
+        <% for (const c of sealed) { %>
+          <li>
+            <a class="capsule is-sealed" href="/capsules/<%= c.id %>">
+              <span class="capsule-seal" aria-hidden="true">✉</span>
+              <strong><%= c.title %></strong>
+              <span class="capsule-count"><%= c.days === 1 ? 'Öffnet morgen' : `Öffnet in ${c.days} Tagen` %></span>
+              <span class="muted small">am <%= formatDate(c.open_on) %> · <%= recipientLabel(c) %> · von <%= String(c.created_by) === String(user.id) ? 'dir' : c.creator_name %></span>
+            </a>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+
+  <% if (opened.length) { %>
+    <section aria-labelledby="opened-title">
+      <h2 id="opened-title">Geöffnet</h2>
+      <ul class="capsule-grid">
+        <% for (const c of opened) { %>
+          <li>
+            <a class="capsule is-open" href="/capsules/<%= c.id %>">
+              <span class="capsule-seal" aria-hidden="true">♡</span>
+              <strong><%= c.title %></strong>
+              <span class="muted small">Geöffnet am <%= formatDate(c.open_on) %> · von <%= String(c.created_by) === String(user.id) ? 'dir' : c.creator_name %><%= c.image_count ? ` · ${c.image_count} ${c.image_count === 1 ? 'Bild' : 'Bilder'}` : '' %></span>
+            </a>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

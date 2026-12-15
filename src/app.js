@@ -12,6 +12,7 @@ const { profileRouter } = require('./routes/profile');
 const { hubRouter } = require('./routes/hubs');
 const { tripExtras } = require('./routes/trips');
 const { photosRouter } = require('./routes/photos');
+const { memoriesRouter } = require('./routes/memories');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
 const { SECTIONS, locate } = require('./sections');
@@ -89,6 +90,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
   app.use(hubRouter(pool));
   app.use(photosRouter(pool, { uploadDir: config.uploadDir }));
+  app.use(memoriesRouter(pool, { uploadDir: config.uploadDir }));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

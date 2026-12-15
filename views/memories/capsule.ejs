@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/capsules">← Zeitkapseln</a></p>
+  <% if (!open) { %>
+    <section class="capsule-sealed">
+      <span class="capsule-seal capsule-seal-lg" aria-hidden="true">✉</span>
+      <h1><%= capsule.title %></h1>
+      <p class="capsule-countdown"><strong><%= days %></strong> <%= days === 1 ? 'Tag' : 'Tage' %></p>
+      <p class="lead">Diese Zeitkapsel ist versiegelt und öffnet sich am <%= formatDate(capsule.open_on, { weekday: true }) %>.</p>
+      <p class="muted">Versiegelt von <%= own ? 'dir' : capsule.creator_name %> am <%= formatDate(capsule.created_at) %>.</p>
+    </section>
+  <% } else { %>
+    <article class="detail capsule-opened">
+      <header>
+        <p class="muted">Zeitkapsel von <%= own ? 'dir' : capsule.creator_name %> · versiegelt am <%= formatDate(capsule.created_at) %>, geöffnet am <%= formatDate(capsule.open_on) %></p>
+        <h1><%= capsule.title %></h1>
+      </header>
+      <% if (capsule.message) { %><div class="prose letter"><%= capsule.message %></div><% } %>
+      <% if (images.length) { %>
+        <ul class="gallery" data-lightbox>
+          <% for (const m of images) { %>
+            <li><a href="/media/<%= m %>/1600" data-full="/media/<%= m %>/1600"><img src="/media/<%= m %>/400" alt="" loading="lazy"></a></li>
+          <% } %>
+        </ul>
+      <% } %>
+    </article>
+  <% } %>
+  <% if (own) { %>
+    <form method="post" action="/capsules/<%= capsule.id %>/delete" class="danger-zone">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="button button-small button-danger" type="submit" data-confirm="Zeitkapsel „<%= capsule.title %>“ endgültig löschen?">Zeitkapsel löschen</button>
+    </form>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/capsules">← Zeitkapseln</a></p>
+  <h1>Neue Zeitkapsel</h1>
+  <p class="lead">Nach dem Versiegeln kann niemand die Kapsel vor dem Stichtag lesen oder ändern – auch du nicht.</p>
+  <% if (errors._form) { %><p class="notice notice-error" role="alert"><%= errors._form %></p><% } %>
+  <form class="panel form-grid" method="post" action="/capsules" enctype="multipart/form-data" novalidate data-upload-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field field-wide<%= errors.title ? ' has-error' : '' %>"><span>Titel</span>
+      <input type="text" name="title" maxlength="120" value="<%= values.title %>" placeholder="z. B. Zu unserem 5. Jahrestag" required <%- errors.title ? 'aria-invalid="true" aria-describedby="err-title"' : '' %>>
+      <% if (errors.title) { %><small id="err-title" class="error"><%= errors.title %></small><% } %>
+    </label>
+    <label class="field field-wide<%= errors.message ? ' has-error' : '' %>"><span>Nachricht</span>
+      <textarea name="message" rows="8" <%- errors.message ? 'aria-invalid="true" aria-describedby="err-message"' : '' %>><%= values.message %></textarea>
+      <% if (errors.message) { %><small id="err-message" class="error"><%= errors.message %></small><% } %>
+    </label>
+    <label class="field<%= errors.open_on ? ' has-error' : '' %>"><span>Öffnen am</span>
+      <input type="date" name="open_on" min="<%= minDate %>" value="<%= values.open_on %>" required <%- errors.open_on ? 'aria-invalid="true" aria-describedby="err-open"' : '' %>>
+      <% if (errors.open_on) { %><small id="err-open" class="error"><%= errors.open_on %></small><% } %>
+    </label>
+    <label class="field"><span>Für wen?</span>
+      <select name="recipient">
+        <% for (const r of recipients) { %><option value="<%= r.value %>" <%= values.recipient === r.value ? 'selected' : '' %>><%= r.label %></option><% } %>
+      </select>
+    </label>
+    <div class="field field-wide">
+      <span class="field-label">Bilder (optional)</span>
+      <input type="file" name="images" accept="image/*" multiple data-preview="#capsule-preview">
+      <ul class="thumbs" id="capsule-preview"></ul>
+      <small class="hint">Bis zu 10 Bilder.</small>
+    </div>
+    <div class="form-actions field-wide">
+      <button class="button" type="submit" data-busy-label="Wird versiegelt …">Versiegeln</button>
+      <a class="button button-secondary" href="/capsules">Abbrechen</a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,49 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>An diesem Tag</h1>
+      <p class="lead"><%= isToday ? 'Heute' : 'Am' %> <%= formatDate(date, { year: false }) %> – was ihr an diesem Tag in früheren Jahren erlebt habt.</p>
+    </div>
+    <nav class="page-actions" aria-label="Tag wechseln">
+      <a class="button button-small button-secondary" href="/on-this-day?date=<%= prevDay %>" aria-label="Vorheriger Tag">←</a>
+      <% if (!isToday) { %><a class="button button-small button-secondary" href="/on-this-day">Heute</a><% } %>
+      <a class="button button-small button-secondary" href="/on-this-day?date=<%= nextDay %>" aria-label="Nächster Tag">→</a>
+    </nav>
+  </div>
+
+  <% if (!years.length) { %>
+    <div class="empty">
+      <p>An diesem Tag gibt es noch nichts aus früheren Jahren. Je mehr ihr festhaltet, desto öfter erinnert euch Heartplace hier daran.</p>
+    </div>
+  <% } %>
+  <% for (const y of years) { %>
+    <section class="otd-year" aria-labelledby="y-<%= y.year %>">
+      <h2 id="y-<%= y.year %>"><%= y.ago === 1 ? 'Vor einem Jahr' : `Vor ${y.ago} Jahren` %> <span class="muted">· <%= y.year %></span></h2>
+      <% if (y.memories.length) { %>
+        <ul class="cards">
+          <% for (const m of y.memories) { const thumb = thumbs.get(String(m.id)); %>
+            <li class="card">
+              <% if (thumb) { %><a class="card-media" href="/memories/cards/<%= m.id %>" tabindex="-1" aria-hidden="true"><img src="/media/<%= thumb %>/400" alt="" loading="lazy"></a><% } %>
+              <div class="card-body">
+                <h3 class="card-title"><a href="/memories/cards/<%= m.id %>"><%= m.title %></a></h3>
+                <% if (m.location) { %><p class="card-meta"><span><%= m.location %></span></p><% } %>
+                <% if (m.is_highlight) { %><div class="badges"><span class="badge badge-highlight">Highlight</span></div><% } %>
+              </div>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+      <% if (y.photos.length) { %>
+        <ul class="photo-grid photo-grid-small" data-lightbox>
+          <% for (const p of y.photos) { %>
+            <li><a href="/photos/<%= p.id %>" data-full="/media/<%= p.media_id %>/1600" data-caption="<%= p.caption %>" data-detail="/photos/<%= p.id %>"><img src="/media/<%= p.media_id %>/400" alt="<%= p.caption || 'Foto' %>" loading="lazy"></a></li>
+          <% } %>
+        </ul>
+      <% } %>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

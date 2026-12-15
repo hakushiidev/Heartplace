@@ -1,0 +1,80 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Timeline</h1>
+      <p class="lead">Eure gemeinsame Geschichte, Moment für Moment.</p>
+    </div>
+    <div class="page-actions"><a class="button" href="/memories/cards/new">Neuer Moment</a></div>
+  </div>
+
+  <form class="filterbar" method="get" action="/timeline">
+    <label>
+      <span class="visually-hidden">Kategorie</span>
+      <select name="category">
+        <option value="">Kategorie: alle</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= filters.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <label class="filter-date"><span>Von</span><input type="date" name="from" value="<%= filters.from || '' %>"></label>
+    <label class="filter-date"><span>Bis</span><input type="date" name="to" value="<%= filters.to || '' %>"></label>
+    <label class="check"><input type="checkbox" name="highlights" value="1" <%= filters.highlights ? 'checked' : '' %>><span>Nur Highlights</span></label>
+    <label>
+      <span class="visually-hidden">Reihenfolge</span>
+      <select name="order">
+        <option value="desc">Neueste zuerst</option>
+        <option value="asc" <%= filters.order === 'asc' ? 'selected' : '' %>>Älteste zuerst</option>
+      </select>
+    </label>
+    <button class="button button-small button-secondary" type="submit">Anwenden</button>
+    <% if (Object.keys(filters).length) { %><a class="quiet-link" href="/timeline">Zurücksetzen</a><% } %>
+  </form>
+
+  <% if (year) { %>
+    <nav class="chips" aria-label="Jahre">
+      <% for (const y of years) {
+           const u = new URLSearchParams(filters); u.set('year', y); %>
+        <a class="chip" href="/timeline?<%= u %>" <%- y === year ? 'aria-current="page"' : '' %>><%= y %></a>
+      <% } %>
+    </nav>
+  <% } %>
+
+  <% if (!groups.length) { %>
+    <div class="empty">
+      <p><%= Object.keys(filters).length ? 'Keine Momente für diese Filter.' : 'Noch keine Momente. Euer erster Eintrag beginnt die Timeline.' %></p>
+      <a class="button" href="/memories/cards/new">Moment festhalten</a>
+    </div>
+  <% } else { %>
+    <div class="timeline">
+      <% for (const g of groups) { %>
+        <section class="timeline-month" aria-labelledby="m-<%= g.key %>">
+          <h2 id="m-<%= g.key %>" class="timeline-label"><%= g.label %></h2>
+          <ol class="timeline-items">
+            <% for (const m of g.items) { const thumb = thumbs.get(String(m.id)); %>
+              <li class="timeline-item<%= m.is_highlight ? ' is-highlight' : '' %>">
+                <span class="timeline-dot" aria-hidden="true"></span>
+                <a class="timeline-card" href="/memories/cards/<%= m.id %>">
+                  <% if (thumb) { %><img src="/media/<%= thumb %>/400" alt="" loading="lazy"><% } %>
+                  <span class="timeline-body">
+                    <span class="timeline-date"><%= formatDate(m.happened_on, { weekday: true }) %><%= m.happened_time ? ` · ${m.happened_time.slice(0, 5)} Uhr` : '' %></span>
+                    <strong class="timeline-title"><%= m.title %></strong>
+                    <% if (m.location) { %><span class="muted small"><%= m.location %></span><% } %>
+                    <% if (m.description) { %><span class="timeline-text"><%= m.description.length > 180 ? m.description.slice(0, 180) + ' …' : m.description %></span><% } %>
+                    <span class="badges">
+                      <% if (m.is_highlight) { %><span class="badge badge-highlight">Highlight</span><% } %>
+                      <% if (m.category) { %><span class="badge"><%= categories.find((c) => c.value === m.category)?.label %></span><% } %>
+                      <%- include('../partials/visibility-badge', { vis: m.visibility }) %>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            <% } %>
+          </ol>
+        </section>
+      <% } %>
+    </div>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>
