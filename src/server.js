@@ -13,7 +13,7 @@ async function main() {
 
   const app = createApp({ pool, config });
   const server = app.listen(config.port, () => {
-    console.log(`Heartspace läuft auf Port ${config.port}`);
+    console.log(`Heartplace läuft auf Port ${config.port}`);
   });
 
   const shutdown = () => {

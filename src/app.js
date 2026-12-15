@@ -31,7 +31,7 @@ function createApp({ pool, config, rateLimitMax }) {
 
   app.use(
     session({
-      name: 'heartspace.sid',
+      name: 'heartplace.sid',
       store: new PgSession({ pool, tableName: 'user_sessions', pruneSessionInterval: 60 * 15 }),
       secret: config.sessionSecret,
       resave: false,
@@ -52,7 +52,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(authRouter(pool, { rateLimitMax }));
 
   app.get('/', requireAuth, (req, res) => {
-    res.render('home', { title: 'Heartspace' });
+    res.render('home', { title: 'Heartplace' });
   });
 
   app.use((req, res) => {

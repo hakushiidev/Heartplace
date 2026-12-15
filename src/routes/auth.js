@@ -9,7 +9,7 @@ const { requireGuest } = require('../middleware');
 const BCRYPT_ROUNDS = 12;
 // Wird verglichen, wenn die E-Mail unbekannt ist, damit die Antwortzeit
 // nicht verrät, ob ein Konto existiert.
-const DUMMY_HASH = bcrypt.hashSync('heartspace-dummy-password', BCRYPT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync('heartplace-dummy-password', BCRYPT_ROUNDS);
 
 function regenerateSession(req) {
   return new Promise((resolve, reject) => {
@@ -103,7 +103,7 @@ function authRouter(pool, { rateLimitMax = 10 } = {}) {
   router.post('/logout', (req, res, next) => {
     req.session.destroy((err) => {
       if (err) return next(err);
-      res.clearCookie('heartspace.sid');
+      res.clearCookie('heartplace.sid');
       res.redirect('/login');
     });
   });

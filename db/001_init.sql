@@ -1,6 +1,6 @@
--- Heartspace – Grundschema
+-- Heartplace – Grundschema
 -- Als Datenbank-Admin ausführen, z. B.:
---   psql -h <nas-ip> -U <admin> -d heartspace -f db/001_init.sql
+--   psql -h <nas-ip> -U <admin> -d heartplace -f db/001_init.sql
 -- Die App selbst legt keine Tabellen an. webuser darf nur lesen und schreiben.
 
 BEGIN;

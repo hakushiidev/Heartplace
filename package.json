@@ -1,7 +1,7 @@
 {
-  "name": "heartspace",
+  "name": "heartplace",
   "version": "0.1.0",
-  "description": "Heartspace – Beziehungs-Web-App",
+  "description": "Heartplace – Beziehungs-Web-App",
   "main": "src/server.js",
   "directories": {
     "test": "test"

@@ -1,10 +1,10 @@
-name: heartspace
+name: heartplace
 
 services:
   app:
     build: .
-    image: heartspace:latest
-    container_name: heartspace-app
+    image: heartplace:latest
+    container_name: heartplace-app
     restart: unless-stopped
     env_file: .env
     environment:
@@ -21,7 +21,7 @@ services:
   db:
     profiles: ["db"]
     image: postgres:16-alpine
-    container_name: heartspace-db
+    container_name: heartplace-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME}

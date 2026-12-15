@@ -4,7 +4,7 @@
 // Das Schema wird wie in Produktion mit einem Admin-Benutzer aus db/*.sql
 // angelegt; die App selbst verbindet sich als webuser (nur Lese-/Schreibrechte).
 //
-//   TEST_DB_HOST=localhost TEST_DB_NAME=heartspace_test \
+//   TEST_DB_HOST=localhost TEST_DB_NAME=heartplace_test \
 //   TEST_DB_ADMIN_USER=postgres TEST_DB_ADMIN_PASSWORD=... \
 //   TEST_DB_USER=webuser TEST_DB_PASSWORD=... npm test
 //
@@ -22,7 +22,7 @@ const { createApp } = require('../src/app');
 const base = {
   host: process.env.TEST_DB_HOST || 'localhost',
   port: Number(process.env.TEST_DB_PORT || 5432),
-  database: process.env.TEST_DB_NAME || 'heartspace_test',
+  database: process.env.TEST_DB_NAME || 'heartplace_test',
 };
 const adminConfig = {
   ...base,
