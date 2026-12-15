@@ -12,6 +12,11 @@ services:
     ports:
       # Port auf dem NAS, den der VPS über WireGuard erreicht
       - "${APP_PORT:-8098}:8098"
+    volumes:
+      # Fotos und Profilbilder. Standard: Docker-Volume "heartplace_uploads".
+      # Alternativ in der .env UPLOAD_PATH auf einen absoluten Ordner setzen,
+      # z. B. /volume1/docker/heartplace/uploads (siehe README).
+      - ${UPLOAD_PATH:-uploads}:/data/uploads
     networks:
       - default
       - postgres_database
@@ -32,6 +37,9 @@ services:
         docker image prune -f --filter "label=org.opencontainers.image.source" > /dev/null;
         sleep 300;
       done'
+
+volumes:
+  uploads: {}
 
 networks:
   default: {}
