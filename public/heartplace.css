@@ -1004,3 +1004,51 @@ main, .page { min-width: 0; }
 .steckbrief-heart { padding: .8rem 1rem; border-radius: 6px 18px 18px 18px; background: color-mix(in srgb, #f7e39a 30%, var(--surface)); }
 .steckbrief-heart .prose { margin: 0; }
 .profile-hero-body > .profile-sub, .profile-hero-body > .profile-bio, .profile-hero-body > p.muted, .profile-hero-body > .profile-actions { flex-basis: 100%; margin-top: 0; }
+
+/* ---------- Korrekturen aus dem Handy-Test ---------- */
+/* Detailseiten: Titel und Knöpfe umbrechen statt die Seite zu verbreitern */
+.detail-head { flex-wrap: wrap; row-gap: .25rem; }
+.detail-head > :first-child { min-width: 0; flex: 1 1 12rem; }
+.detail-head h1 { overflow-wrap: anywhere; }
+.detail-actions { flex-wrap: wrap; }
+h1, h2, h3 { overflow-wrap: break-word; }
+
+/* Love-Notes-Widget: keine eigene Scrollfläche im Scrollen */
+.love-notes { max-height: none; overflow: visible; }
+.love-note .prose { padding-right: .25rem; }
+
+/* Feldgruppen ohne Standardrahmen */
+fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.field > legend { padding: 0; margin-bottom: .45rem; font-weight: 600; font-size: .925rem; }
+
+/* Linkzeilen (z. B. Karte) */
+.link-row { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: 0; }
+
+/* Kommentare: am Handy Textfeld über dem Knopf */
+@media (max-width: 40rem) {
+  .comment-form { display: grid; grid-template-columns: 1fr; gap: .5rem; }
+  .comment-form .button { justify-self: end; margin: 0; }
+}
+
+/* Größere Tippflächen */
+.brand { min-height: 2.75rem; padding-right: .25rem; }
+.cal-day { display: inline-grid; place-items: center; min-width: 2rem; min-height: 2rem; }
+.cal-agenda-day { display: inline-block; padding: .35rem 0; }
+.quiet-link { display: inline-block; padding: .3rem 0; }
+.puzzle-preview summary, .panel-summary { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
+details.panel > .panel-summary { justify-content: space-between; }
+
+/* Am Handy: schwebende Speicherleiste über der unteren Navigation */
+@media (max-width: 52rem) {
+  .sticky-actions { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+}
+
+/* Segmentierte Auswahl, die umbricht, bekommt weiche Ecken */
+.segmented { border-radius: 22px; }
+.pet-anims { justify-self: center; }
+.love-note { padding-right: 2.9rem; }
+.photo-pick-auto { font-size: .68rem; line-height: 1.15; padding: .15rem; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+@media (max-width: 23rem) {
+  .bottomnav { left: .35rem; right: .35rem; padding: .3rem .2rem; }
+  .bottomnav a { font-size: .6rem; padding-left: 0; padding-right: 0; }
+}

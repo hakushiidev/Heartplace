@@ -148,7 +148,7 @@ const WIDGETS = {
            LEFT JOIN love_note_flags f ON f.note_id = n.id AND f.user_id = $2
           WHERE n.couple_id = $1 AND f.archived_at IS NULL
             AND (n.author_id = $2 OR (n.visibility = 'shared' AND n.send_at <= now()))
-          ORDER BY n.send_at DESC LIMIT 5`,
+          ORDER BY n.send_at DESC LIMIT 3`,
         [ctx.couple.id, ctx.user.id],
       );
       return { notes: rows };
