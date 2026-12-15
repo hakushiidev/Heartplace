@@ -1,0 +1,14 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="auth auth-inline">
+  <section class="auth-card">
+    <h1>Verbindung mit <%= partner.display_name %> trennen?</h1>
+    <p class="lead">Ihr seid danach beide nicht mehr verbunden. Um euch wieder zu verbinden, braucht ihr einen neuen Einladungscode.</p>
+    <form method="post" action="/partner/disconnect">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="button button-danger" type="submit">Verbindung trennen</button>
+    </form>
+    <p class="switch"><a href="/">Abbrechen</a></p>
+  </section>
+</main>
+<%- include('partials/foot') %>

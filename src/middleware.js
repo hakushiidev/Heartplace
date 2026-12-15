@@ -32,7 +32,7 @@ function loadUser(pool) {
     if (!req.session.userId) return next();
     try {
       const { rows } = await pool.query(
-        'SELECT id, email, display_name FROM users WHERE id = $1',
+        'SELECT id, email, display_name, couple_id FROM users WHERE id = $1',
         [req.session.userId],
       );
       if (rows[0]) {
@@ -49,7 +49,29 @@ function loadUser(pool) {
 }
 
 function requireAuth(req, res, next) {
-  if (!req.user) return res.redirect('/login');
+  if (!req.user) {
+    // Nach dem Login zur ursprünglich aufgerufenen Seite zurück (z. B. Einladungslink)
+    if (req.method === 'GET') req.session.returnTo = req.originalUrl;
+    return res.redirect('/login');
+  }
+  next();
+}
+
+/** Liefert ein sicheres, internes Weiterleitungsziel (nur relative Pfade). */
+function safeReturnTo(value) {
+  if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
+    return value;
+  }
+  return '/';
+}
+
+/** Einmalige Hinweise über eine Weiterleitung hinweg. */
+function flash(req, res, next) {
+  res.locals.flash = req.session.flash || null;
+  delete req.session.flash;
+  req.flash = (type, message) => {
+    req.session.flash = { type, message };
+  };
   next();
 }
 
@@ -58,4 +80,4 @@ function requireGuest(req, res, next) {
   next();
 }
 
-module.exports = { csrf, loadUser, requireAuth, requireGuest };
+module.exports = { csrf, flash, loadUser, requireAuth, requireGuest, safeReturnTo };

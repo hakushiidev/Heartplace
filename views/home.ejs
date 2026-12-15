@@ -1,13 +1,67 @@
 <%- include('partials/head') %>
-<header class="topbar">
-  <%- include('partials/brand') %>
-  <form method="post" action="/logout">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <button class="link-button" type="submit">Abmelden</button>
-  </form>
-</header>
+<%- include('partials/topbar') %>
 <main class="home">
-  <h1>Hallo, <%= user.display_name %>.</h1>
-  <p class="lead">Du bist angemeldet. Hier entsteht bald euer gemeinsamer Raum.</p>
+  <%- include('partials/flash') %>
+
+  <% if (partner) { %>
+    <section class="couple" aria-labelledby="couple-title">
+      <div class="couple-avatars">
+        <%- include('partials/initials', { name: user.display_name }) %>
+        <svg class="couple-heart" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27.5 4.6 16.3a6.9 6.9 0 0 1 9.8-9.8L16 8.1l1.6-1.6a6.9 6.9 0 0 1 9.8 9.8Z"/></svg>
+        <%- include('partials/initials', { name: partner.display_name, variant: 'avatar-alt' }) %>
+      </div>
+      <h1 id="couple-title"><%= user.display_name %> &amp; <%= partner.display_name %></h1>
+      <p class="lead">Verbunden seit <%= formatDate(partner.connected_at) %>. Hier entsteht bald euer gemeinsamer Raum.</p>
+      <a class="quiet-link" href="/partner/disconnect">Verbindung trennen</a>
+    </section>
+  <% } else { %>
+    <h1>Hallo, <%= user.display_name %>.</h1>
+    <p class="lead">Verbinde dich mit deiner Partnerin oder deinem Partner, damit ihr Heartplace gemeinsam nutzen könnt.</p>
+
+    <div class="connect-grid">
+      <section class="panel" aria-labelledby="invite-title">
+        <h2 id="invite-title">Einladen</h2>
+        <% if (invite) { %>
+          <p class="panel-text">Schick diesen Code oder den Link an deine Partnerin oder deinen Partner.</p>
+          <p class="code" aria-label="Einladungscode"><%= invite.code %></p>
+          <div class="share-row">
+            <input class="share-link" type="text" value="<%= invite.link %>" readonly aria-label="Einladungslink" id="invite-link">
+            <button class="button button-small" type="button" data-copy="#invite-link" hidden>Link kopieren</button>
+          </div>
+          <p class="hint">Gültig bis <%= formatDateTime(invite.expiresAt) %> und nur einmal verwendbar.</p>
+          <div class="panel-actions">
+            <form method="post" action="/partner/invite">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="link-button" type="submit">Neuen Code erstellen</button>
+            </form>
+            <form method="post" action="/partner/invite/cancel">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="link-button" type="submit">Einladung zurückziehen</button>
+            </form>
+          </div>
+        <% } else { %>
+          <p class="panel-text">Erstelle einen Einladungscode. Er ist 48 Stunden gültig.</p>
+          <form method="post" action="/partner/invite">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="button" type="submit">Einladungscode erstellen</button>
+          </form>
+        <% } %>
+      </section>
+
+      <section class="panel" aria-labelledby="join-title">
+        <h2 id="join-title">Code eingeben</h2>
+        <p class="panel-text">Du hast einen Code bekommen? Gib ihn hier ein.</p>
+        <form method="post" action="/partner/join">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field">
+            <span class="visually-hidden">Einladungscode</span>
+            <input class="code-input" type="text" name="code" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+          </label>
+          <button class="button button-secondary" type="submit">Weiter</button>
+        </form>
+      </section>
+    </div>
+  <% } %>
 </main>
+<script src="/app.js" defer></script>
 <%- include('partials/foot') %>

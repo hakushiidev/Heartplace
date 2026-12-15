@@ -5,6 +5,10 @@
     <h1>Euer Raum beginnt hier.</h1>
     <p class="lead">Leg dein Konto an. Deine:n Partner:in kannst du später einladen.</p>
 
+    <% if (locals.inviteHint) { %>
+      <p class="notice notice-info" role="status">Leg ein Konto an, um die Einladung deiner Partnerin oder deines Partners anzunehmen.</p>
+    <% } %>
+
     <form method="post" action="/register" novalidate>
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 

@@ -1,0 +1,7 @@
+<header class="topbar">
+  <%- include('brand') %>
+  <form method="post" action="/logout">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="link-button" type="submit">Abmelden</button>
+  </form>
+</header>

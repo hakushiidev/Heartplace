@@ -2,9 +2,9 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { rateLimit } = require('express-rate-limit');
+const { limiter: createLimiter } = require('../rate-limit');
 const { normalizeEmail, validateRegistration } = require('../validation');
-const { requireGuest } = require('../middleware');
+const { requireGuest, safeReturnTo } = require('../middleware');
 
 const BCRYPT_ROUNDS = 12;
 // Wird verglichen, wenn die E-Mail unbekannt ist, damit die Antwortzeit
@@ -20,16 +20,12 @@ function regenerateSession(req) {
 function authRouter(pool, { rateLimitMax = 10 } = {}) {
   const router = express.Router();
 
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: rateLimitMax,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    handler: (req, res) =>
-      res.status(429).render('error', {
-        title: 'Zu viele Versuche',
-        message: 'Bitte warte ein paar Minuten und versuche es dann erneut.',
-      }),
+  const limiter = createLimiter(rateLimitMax);
+
+  // Hinweis auf Login/Registrierung, wenn jemand über einen Einladungslink kommt
+  router.use(['/login', '/register'], (req, res, next) => {
+    res.locals.inviteHint = String(req.session.returnTo || '').startsWith('/connect/');
+    next();
   });
 
   router.get('/login', requireGuest, (req, res) => {
@@ -55,10 +51,11 @@ function authRouter(pool, { rateLimitMax = 10 } = {}) {
         });
       }
 
+      const returnTo = safeReturnTo(req.session.returnTo);
       await regenerateSession(req);
       req.session.userId = user.id;
       await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
-      res.redirect('/');
+      res.redirect(returnTo);
     } catch (err) {
       next(err);
     }
@@ -92,9 +89,10 @@ function authRouter(pool, { rateLimitMax = 10 } = {}) {
         });
       }
 
+      const returnTo = safeReturnTo(req.session.returnTo);
       await regenerateSession(req);
       req.session.userId = rows[0].id;
-      res.redirect('/');
+      res.redirect(returnTo);
     } catch (err) {
       next(err);
     }

@@ -5,8 +5,9 @@ const express = require('express');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
 const helmet = require('helmet');
-const { csrf, loadUser, requireAuth } = require('./middleware');
+const { csrf, flash, loadUser } = require('./middleware');
 const { authRouter } = require('./routes/auth');
+const { partnerRouter } = require('./routes/partner');
 
 function createApp({ pool, config, rateLimitMax }) {
   const app = express();
@@ -15,6 +16,14 @@ function createApp({ pool, config, rateLimitMax }) {
   app.set('views', path.join(__dirname, '..', 'views'));
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
+
+  const TZ = 'Europe/Berlin';
+  app.locals.formatDate = (d) =>
+    new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+  app.locals.formatDateTime = (d) =>
+    new Date(d).toLocaleString('de-DE', {
+      day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ,
+    }) + ' Uhr';
 
   app.use(helmet());
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
@@ -47,13 +56,12 @@ function createApp({ pool, config, rateLimitMax }) {
   );
 
   app.use(csrf);
+  app.use(flash);
   app.use(loadUser(pool));
 
   app.use(authRouter(pool, { rateLimitMax }));
 
-  app.get('/', requireAuth, (req, res) => {
-    res.render('home', { title: 'Heartplace' });
-  });
+  app.use(partnerRouter(pool, { rateLimitMax }));
 
   app.use((req, res) => {
     res.status(404).render('error', {

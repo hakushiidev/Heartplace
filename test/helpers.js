@@ -1,0 +1,85 @@
+'use strict';
+
+// Gemeinsames Setup für Integrationstests gegen eine echte PostgreSQL-Datenbank.
+// Das Schema wird wie in Produktion mit einem Admin-Benutzer aus db/*.sql
+// angelegt; die App selbst verbindet sich als webuser (nur Lese-/Schreibrechte).
+//
+//   TEST_DB_HOST=localhost TEST_DB_NAME=heartplace_test \
+//   TEST_DB_ADMIN_USER=postgres TEST_DB_ADMIN_PASSWORD=... \
+//   TEST_DB_USER=webuser TEST_DB_PASSWORD=... npm test
+//
+// ACHTUNG: Die Tabellen der Test-Datenbank werden dabei gelöscht.
+
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const request = require('supertest');
+const { createPool } = require('../src/db');
+const { createApp } = require('../src/app');
+
+const TABLES = 'couple_invites, couples, user_sessions, users';
+
+const base = {
+  host: process.env.TEST_DB_HOST || 'localhost',
+  port: Number(process.env.TEST_DB_PORT || 5432),
+  database: process.env.TEST_DB_NAME || 'heartplace_test',
+};
+
+function createPools() {
+  return {
+    adminPool: createPool({
+      ...base,
+      user: process.env.TEST_DB_ADMIN_USER || 'postgres',
+      password: process.env.TEST_DB_ADMIN_PASSWORD || '',
+    }),
+    pool: createPool({
+      ...base,
+      user: process.env.TEST_DB_USER || 'webuser',
+      password: process.env.TEST_DB_PASSWORD || '',
+    }),
+  };
+}
+
+async function dropSchema(adminPool) {
+  await adminPool.query(`DROP TABLE IF EXISTS ${TABLES} CASCADE`);
+}
+
+async function applySchema(adminPool) {
+  const dbDir = path.join(__dirname, '..', 'db');
+  for (const file of fs.readdirSync(dbDir).filter((f) => f.endsWith('.sql')).sort()) {
+    await adminPool.query(fs.readFileSync(path.join(dbDir, file), 'utf8'));
+  }
+}
+
+async function truncate(adminPool) {
+  await adminPool.query(`TRUNCATE ${TABLES} RESTART IDENTITY CASCADE`);
+}
+
+function buildApp(pool) {
+  return createApp({
+    pool,
+    config: { sessionSecret: 'test-secret', cookieSecure: false, trustProxy: 0 },
+    rateLimitMax: 1000,
+  });
+}
+
+async function csrfFrom(agent, url) {
+  const res = await agent.get(url).expect(200);
+  const match = res.text.match(/name="_csrf" value="([a-f0-9]+)"/);
+  assert.ok(match, `CSRF-Token auf ${url} erwartet`);
+  return match[1];
+}
+
+/** Registriert einen Benutzer über das Formular und gibt den angemeldeten Agent zurück. */
+async function registerUser(app, { name, email, password = 'sehr-geheim-123' }) {
+  const agent = request.agent(app);
+  const _csrf = await csrfFrom(agent, '/register');
+  await agent
+    .post('/register')
+    .type('form')
+    .send({ _csrf, displayName: name, email, password, passwordConfirm: password })
+    .expect(302);
+  return agent;
+}
+
+module.exports = { applySchema, buildApp, createPools, csrfFrom, dropSchema, registerUser, truncate };

@@ -1,0 +1,19 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="auth auth-inline">
+  <section class="auth-card confirm">
+    <div class="couple-avatars">
+      <%- include('partials/initials', { name: user.display_name }) %>
+      <svg class="couple-heart" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27.5 4.6 16.3a6.9 6.9 0 0 1 9.8-9.8L16 8.1l1.6-1.6a6.9 6.9 0 0 1 9.8 9.8Z"/></svg>
+      <%- include('partials/initials', { name: inviterName, variant: 'avatar-alt' }) %>
+    </div>
+    <h1>Mit <%= inviterName %> verbinden?</h1>
+    <p class="lead"><%= inviterName %> hat dich zu Heartplace eingeladen. Nach dem Verbinden teilt ihr euch einen gemeinsamen Raum.</p>
+    <form method="post" action="/connect/<%= code %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="button" type="submit">Ja, verbinden</button>
+    </form>
+    <p class="switch"><a href="/">Abbrechen</a></p>
+  </section>
+</main>
+<%- include('partials/foot') %>
