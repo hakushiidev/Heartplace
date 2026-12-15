@@ -83,7 +83,7 @@ async function csrfFrom(agent, url) {
 }
 
 /** Registriert einen Benutzer über das Formular und gibt den angemeldeten Agent zurück. */
-async function registerUser(app, { name, email, password = 'sehr-geheim-123' }) {
+async function registerUser(app, { name, email, password = 'sehr-geheim-123', completeProfile = true }) {
   const agent = request.agent(app);
   const _csrf = await csrfFrom(agent, '/register');
   await agent
@@ -91,7 +91,15 @@ async function registerUser(app, { name, email, password = 'sehr-geheim-123' }) 
     .type('form')
     .send({ _csrf, displayName: name, email, password, passwordConfirm: password })
     .expect(302);
+  if (completeProfile) await fillWelcome(agent, name);
   return agent;
+}
+
+/** Füllt den Pflicht-Steckbrief nach der Registrierung aus. */
+async function fillWelcome(agent, name, extra = {}) {
+  const _csrf = await csrfFrom(agent, '/welcome');
+  return agent.post('/welcome').type('form')
+    .send({ _csrf, displayName: name, gender: 'none', sexuality: 'none', hobbies: 'Lesen', ...extra });
 }
 
 async function postForm(agent, url, fields = {}, csrfPage = '/') {
@@ -111,4 +119,4 @@ async function connectedPair(app) {
   return { mia, ben };
 }
 
-module.exports = { postForm, connectedPair, applySchema, buildApp, createPools, csrfFrom, dropSchema, registerUser, truncate };
+module.exports = { fillWelcome, postForm, connectedPair, applySchema, buildApp, createPools, csrfFrom, dropSchema, registerUser, truncate };

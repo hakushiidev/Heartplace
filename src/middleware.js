@@ -61,7 +61,7 @@ function loadUser(pool) {
     if (!req.session.userId) return next();
     try {
       const { rows } = await pool.query(
-        'SELECT id, email, display_name, couple_id, bio, avatar_media_id, settings FROM users WHERE id = $1',
+        'SELECT id, email, display_name, couple_id, bio, avatar_media_id, settings, profile, profile_completed_at FROM users WHERE id = $1',
         [req.session.userId],
       );
       if (rows[0]) {
@@ -76,6 +76,21 @@ function loadUser(pool) {
       next(err);
     }
   };
+}
+
+/**
+ * Neue Konten füllen erst ihren Steckbrief aus, bevor sie sich verbinden.
+ * Gesperrt sind nur Startseite, Einladen und Code-Eingabe – Einstellungen,
+ * Design und Abmelden bleiben erreichbar.
+ */
+function requireProfileBeforeConnect(req, res, next) {
+  const u = req.user;
+  if (!u || u.couple_id || u.profile_completed_at) return next();
+  const p = req.path;
+  const gated = p === '/' || p === '/partner/invite' || p === '/partner/join' || p.startsWith('/connect/');
+  if (!gated) return next();
+  if (req.method === 'GET' && p.startsWith('/connect/')) req.session.afterWelcome = req.originalUrl;
+  return res.redirect('/welcome');
 }
 
 function requireAuth(req, res, next) {
@@ -111,6 +126,7 @@ function requireGuest(req, res, next) {
 }
 
 module.exports = {
+  requireProfileBeforeConnect,
   allowMultipart,
   csrf,
   flash,

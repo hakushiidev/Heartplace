@@ -970,3 +970,37 @@ main, .page { min-width: 0; }
 :root .widget.widget-quote { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #7b5cc9)); color: #fff; border-color: transparent; }
 :root .widget.widget-quote .widget-head h2 { color: color-mix(in srgb, #fff 80%, transparent); }
 :root .widget.widget-quote .quote { text-shadow: 0 1px 2px rgb(0 0 0 / .2); }
+
+/* =====================================================================
+   Steckbrief und Willkommen
+   ===================================================================== */
+.profile-section { margin: 0; padding: 0; border: 0; display: grid; gap: 1rem; min-width: 0; }
+.profile-section + .profile-section { margin-top: .75rem; padding-top: 1.25rem; border-top: 1px dashed color-mix(in srgb, var(--accent) 25%, var(--line)); }
+.profile-section > legend { padding: 0; margin-bottom: .75rem; font-family: var(--serif); font-size: 1.2rem; font-weight: 600; }
+.required-mark { color: var(--accent); font-weight: 800; }
+.check-quiet { font-size: .85rem; color: var(--muted); }
+[data-own-toggle] .own-input { display: none; }
+[data-own-toggle]:has(input[value="own"]:checked) .own-input { display: grid; }
+.choice-field.has-error .choice > span { border-color: var(--danger); }
+
+.welcome-hero { position: relative; display: grid; gap: .4rem; padding: 1.5rem; border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-2) 80%, var(--surface))); box-shadow: var(--shadow-soft); overflow: hidden; }
+.welcome-hero h1 { margin: 0; }
+.welcome-hero .lead { margin: 0; }
+.welcome-hero::after { content: "♥"; position: absolute; right: -.4rem; bottom: -2.4rem; font-size: 8rem; color: color-mix(in srgb, var(--accent) 12%, transparent); transform: rotate(-12deg); pointer-events: none; }
+.welcome-step { justify-self: start; padding: .15rem .7rem; border-radius: 999px; background: var(--surface); color: var(--accent); font-size: .8rem; font-weight: 800; }
+.welcome-form { display: grid; gap: 1rem; }
+.welcome-form .form-actions { justify-content: center; }
+
+.steckbrief { display: grid; gap: 1.1rem; }
+.steckbrief-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .5rem; }
+.steckbrief-facts > div { padding: .55rem .8rem; border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); min-width: 0; }
+.steckbrief-facts dt { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.steckbrief-facts dd { margin: .1rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.steckbrief-block h3 { margin: 0 0 .45rem; font-family: var(--sans); font-size: .9rem; font-weight: 800; color: var(--accent); }
+.hobby { display: inline-flex; align-items: center; padding: .25rem .75rem; border-radius: 999px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); font-weight: 700; font-size: .9rem; }
+.hobby-love::before { content: "♥"; color: var(--accent); margin-right: .35rem; }
+.trait-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .5rem; }
+.trait-list li { display: grid; gap: .1rem; padding: .55rem .8rem; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.steckbrief-heart { padding: .8rem 1rem; border-radius: 6px 18px 18px 18px; background: color-mix(in srgb, #f7e39a 30%, var(--surface)); }
+.steckbrief-heart .prose { margin: 0; }
+.profile-hero-body > .profile-sub, .profile-hero-body > .profile-bio, .profile-hero-body > p.muted, .profile-hero-body > .profile-actions { flex-basis: 100%; margin-top: 0; }

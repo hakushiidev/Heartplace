@@ -1,0 +1,30 @@
+<%# Steckbrief-Anzeige. Erwartet: s (Ergebnis von describe), empty (Text, wenn leer) %>
+<% const has = s.facts.length || s.hobbies.length || s.loveLanguages.length || s.favorites.length || s.traits.length || s.heart.length; %>
+<% if (!has) { %>
+  <p class="muted"><%= locals.empty || 'Noch nichts ausgefüllt.' %></p>
+<% } else { %>
+  <div class="steckbrief">
+    <% if (s.facts.length) { %>
+      <dl class="steckbrief-facts">
+        <% for (const [k, v] of s.facts) { %><div><dt><%= k %></dt><dd><%= v %></dd></div><% } %>
+      </dl>
+    <% } %>
+    <% if (s.hobbies.length) { %>
+      <div class="steckbrief-block"><h3>Hobbys</h3><p class="tags"><% for (const h of s.hobbies) { %><span class="hobby"><%= h %></span><% } %></p></div>
+    <% } %>
+    <% if (s.loveLanguages.length) { %>
+      <div class="steckbrief-block"><h3>Liebessprachen</h3><p class="tags"><% for (const l of s.loveLanguages) { %><span class="hobby hobby-love"><%= l %></span><% } %></p></div>
+    <% } %>
+    <% if (s.favorites.length) { %>
+      <div class="steckbrief-block"><h3>Lieblingsdinge</h3>
+        <dl class="steckbrief-facts"><% for (const [k, v] of s.favorites) { %><div><dt><%= k %></dt><dd><%= v %></dd></div><% } %></dl></div>
+    <% } %>
+    <% if (s.traits.length) { %>
+      <div class="steckbrief-block"><h3>Wie ich so bin</h3>
+        <ul class="trait-list"><% for (const [k, v] of s.traits) { %><li><span class="muted small"><%= k %></span><strong><%= v %></strong></li><% } %></ul></div>
+    <% } %>
+    <% for (const [k, v] of s.heart) { %>
+      <div class="steckbrief-block steckbrief-heart"><h3><%= k %></h3><p class="prose"><%= v %></p></div>
+    <% } %>
+  </div>
+<% } %>

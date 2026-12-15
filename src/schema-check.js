@@ -4,7 +4,7 @@
 // Datenbank-Admin über die Dateien in db/, nicht von der App.
 const REQUIRED = {
   users: ['id', 'email', 'display_name', 'password_hash', 'created_at', 'last_login_at', 'couple_id',
-    'bio', 'avatar_media_id', 'settings'],
+    'bio', 'avatar_media_id', 'settings', 'profile', 'profile_completed_at'],
   user_sessions: ['sid', 'sess', 'expire'],
   couples: ['id', 'created_at', 'user_a_id', 'user_b_id', 'dissolved_at', 'together_since'],
   couple_invites: ['code', 'inviter_id', 'created_at', 'expires_at'],

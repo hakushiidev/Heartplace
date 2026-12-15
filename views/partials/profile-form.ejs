@@ -1,0 +1,88 @@
+<%# Steckbrief-Felder. Erwartet: details, detailErrors, options %>
+<% const d = details || {}; const e = detailErrors || {}; const hidden = d.hidden || []; const traits = d.traits || {};
+   const err = (k) => e[k] ? `<small id="err-${k}" class="error">${e[k]}</small>` : ''; %>
+
+<fieldset class="profile-section">
+  <legend><span aria-hidden="true">🌷</span> Zu mir</legend>
+
+  <label class="field">
+    <span>Pronomen <span class="muted small">(optional)</span></span>
+    <input type="text" name="pronouns" maxlength="40" list="pronoun-list" value="<%= d.pronouns || '' %>" placeholder="z. B. sie/ihr">
+    <datalist id="pronoun-list"><% for (const p of options.PRONOUNS) { %><option value="<%= p %>"><% } %></datalist>
+  </label>
+
+  <% for (const [key, label, list] of [['gender', 'Geschlecht', options.GENDERS], ['sexuality', 'Sexualität', options.SEXUALITIES]]) { %>
+    <fieldset class="field choice-field<%= e[key] ? ' has-error' : '' %>" data-own-toggle>
+      <legend><%= label %> <span class="required-mark" aria-hidden="true">*</span></legend>
+      <div class="choice-group choice-wrap">
+        <% for (const o of list) { %>
+          <label class="choice"><input type="radio" name="<%= key %>" value="<%= o.value %>" <%= d[key] === o.value ? 'checked' : '' %> required <% if (e[key]) { %>aria-describedby="err-<%= key %>"<% } %>><span><%= o.label %></span></label>
+        <% } %>
+      </div>
+      <label class="field own-input" data-own-input>
+        <span class="visually-hidden">Eigene Angabe zu <%= label %></span>
+        <input type="text" name="<%= key %>Own" maxlength="40" value="<%= d[`${key}Own`] || '' %>" placeholder="So beschreibe ich mich …">
+      </label>
+      <%- err(key) %>
+      <label class="check check-quiet"><input type="checkbox" name="hidden" value="<%= key %>" <%= hidden.includes(key) ? 'checked' : '' %>><span>Vor meinem Partner verbergen</span></label>
+    </fieldset>
+  <% } %>
+
+  <div class="form-grid">
+    <label class="field<%= e.birthday ? ' has-error' : '' %>">
+      <span>Geburtstag <span class="muted small">(optional)</span></span>
+      <input type="date" name="birthday" value="<%= d.birthday || '' %>" max="<%= time.today() %>" min="1900-01-01">
+      <%- err('birthday') %>
+      <label class="check check-quiet"><input type="checkbox" name="hidden" value="birthday" <%= hidden.includes('birthday') ? 'checked' : '' %>><span>Vor meinem Partner verbergen</span></label>
+    </label>
+    <% for (const t of options.TEXTS.filter((x) => x.section === 'about')) { %>
+      <label class="field"><span><%= t.label %> <span class="muted small">(optional)</span></span>
+        <input type="text" name="<%= t.key %>" maxlength="<%= t.max %>" value="<%= d[t.key] || '' %>" placeholder="<%= t.placeholder %>"></label>
+    <% } %>
+  </div>
+</fieldset>
+
+<fieldset class="profile-section">
+  <legend><span aria-hidden="true">🎨</span> Interessen</legend>
+  <label class="field<%= e.hobbies ? ' has-error' : '' %>">
+    <span>Hobbys und Dinge, die du gern machst <span class="required-mark" aria-hidden="true">*</span></span>
+    <input type="text" name="hobbies" maxlength="600" value="<%= (d.hobbies || []).join(', ') %>" placeholder="z. B. Wandern, Backen, Gaming, Yoga" required
+      aria-describedby="<%= e.hobbies ? 'err-hobbies' : 'hint-hobbies' %>">
+    <% if (e.hobbies) { %><%- err('hobbies') %><% } else { %><small id="hint-hobbies" class="hint">Mit Komma trennen.</small><% } %>
+  </label>
+
+  <fieldset class="field choice-field">
+    <legend>Deine Liebessprachen <span class="muted small">(optional, mehrere möglich)</span></legend>
+    <div class="choice-group choice-wrap">
+      <% for (const o of options.LOVE_LANGUAGES) { %>
+        <label class="choice"><input type="checkbox" name="loveLanguages" value="<%= o.value %>" <%= (d.loveLanguages || []).includes(o.value) ? 'checked' : '' %>><span><%= o.label %></span></label>
+      <% } %>
+    </div>
+  </fieldset>
+
+  <div class="form-grid">
+    <% for (const t of options.TEXTS.filter((x) => x.section === 'favorites')) { %>
+      <label class="field"><span><%= t.label %></span>
+        <input type="text" name="<%= t.key %>" maxlength="<%= t.max %>" value="<%= d[t.key] || '' %>" placeholder="<%= t.placeholder %>"></label>
+    <% } %>
+  </div>
+</fieldset>
+
+<fieldset class="profile-section">
+  <legend><span aria-hidden="true">✨</span> Wie ich so bin</legend>
+  <% for (const t of options.TRAITS) { %>
+    <fieldset class="field choice-field">
+      <legend><%= t.label %></legend>
+      <div class="choice-group choice-wrap">
+        <% for (const o of t.options) { %>
+          <label class="choice"><input type="radio" name="trait_<%= t.key %>" value="<%= o.value %>" <%= traits[t.key] === o.value ? 'checked' : '' %>><span><%= o.label %></span></label>
+        <% } %>
+      </div>
+    </fieldset>
+  <% } %>
+  <% for (const t of options.TEXTS.filter((x) => x.section === 'heart')) { %>
+    <label class="field"><span><%= t.label %></span>
+      <textarea name="<%= t.key %>" rows="2" maxlength="<%= t.max %>" placeholder="<%= t.placeholder %>"><%= d[t.key] || '' %></textarea></label>
+  <% } %>
+</fieldset>
+<p class="hint"><span aria-hidden="true">*</span> Pflichtangaben. „Keine Angabe“ ist jederzeit in Ordnung. Dein Steckbrief ist nur für dich und die Person sichtbar, mit der du verbunden bist.</p>

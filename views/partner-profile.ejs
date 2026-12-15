@@ -11,5 +11,10 @@
       <div class="profile-actions"><a class="button button-small" href="/love-notes#write">Love Note schreiben ♥</a></div>
     </div>
   </section>
+
+  <section class="panel" aria-labelledby="partner-steckbrief">
+    <h2 id="partner-steckbrief">Steckbrief</h2>
+    <%- include('partials/profile-card', { s: summary, empty: `${p.display_name} hat den Steckbrief noch nicht ausgefüllt.` }) %>
+  </section>
 </main>
 <%- include('partials/foot') %>

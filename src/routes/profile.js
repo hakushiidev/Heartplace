@@ -6,6 +6,8 @@ const { allowMultipart, requireAuth, verifyCsrf } = require('../middleware');
 const { limiter } = require('../rate-limit');
 const media = require('../media');
 const partner = require('../partner');
+const { safeReturnTo } = require('../middleware');
+const { PROFILE_OPTIONS, describe, parseProfile } = require('../profile-fields');
 
 const BIO_MAX = 300;
 const THEMES = ['system', 'light', 'dark'];
@@ -17,7 +19,7 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
   const router = express.Router();
   const sensitiveLimiter = limiter(rateLimitMax);
 
-  router.use(['/profile', '/settings', '/media'], requireAuth);
+  router.use(['/profile', '/settings', '/media', '/welcome'], requireAuth);
 
   // ---------- Bilder ausliefern (mit Zugriffsprüfung) ----------
   router.get('/media/:id/:variant', async (req, res, next) => {
@@ -38,13 +40,78 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
   });
 
   // ---------- Profil ----------
-  router.get('/profile', (req, res) => {
-    res.render('profile', {
+  const renderProfile = (req, res, { values, errors = {}, details, detailErrors = {}, status = 200 } = {}) => {
+    res.status(status).render('profile', {
       title: 'Profil',
-      values: { displayName: req.user.display_name, bio: req.user.bio },
-      errors: {},
+      values: values || { displayName: req.user.display_name, bio: req.user.bio },
+      errors,
+      bioMax: BIO_MAX,
+      details: details || req.user.profile || {},
+      detailErrors,
+      options: PROFILE_OPTIONS,
+      summary: describe(req.user.profile || {}),
+    });
+  };
+
+  router.get('/profile', (req, res) => renderProfile(req, res));
+
+  // Steckbrief speichern
+  router.post('/profile/details', async (req, res, next) => {
+    const { profile, errors } = parseProfile(req.body);
+    if (Object.keys(errors).length) {
+      return renderProfile(req, res, { details: profile, detailErrors: errors, status: 400 });
+    }
+    try {
+      await pool.query(
+        'UPDATE users SET profile = $2, profile_completed_at = COALESCE(profile_completed_at, now()) WHERE id = $1',
+        [req.user.id, JSON.stringify(profile)],
+      );
+      req.flash('success', 'Dein Steckbrief wurde gespeichert.');
+      res.redirect('/profile#steckbrief');
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---------- Willkommen: Steckbrief vor dem Verbinden ----------
+  const renderWelcome = (req, res, { values, details, errors = {}, status = 200 } = {}) => {
+    res.status(status).render('welcome', {
+      title: 'Willkommen',
+      values: values || { displayName: req.user.display_name, bio: req.user.bio || '' },
+      details: details || req.user.profile || {},
+      detailErrors: errors,
+      options: PROFILE_OPTIONS,
       bioMax: BIO_MAX,
     });
+  };
+
+  router.get('/welcome', (req, res) => {
+    if (req.user.profile_completed_at || req.user.couple_id) return res.redirect('/profile');
+    renderWelcome(req, res);
+  });
+
+  router.post('/welcome', async (req, res, next) => {
+    if (req.user.profile_completed_at || req.user.couple_id) return res.redirect('/');
+    const displayName = String(req.body.displayName ?? '').trim();
+    const bio = String(req.body.bio ?? '').trim().replace(/\r\n/g, '\n');
+    const { profile, errors } = parseProfile(req.body);
+    if (displayName.length < 2 || displayName.length > 40) errors.displayName = 'Dein Name sollte zwischen 2 und 40 Zeichen lang sein.';
+    if (bio.length > BIO_MAX) errors.bio = `Die Bio darf höchstens ${BIO_MAX} Zeichen haben.`;
+    if (Object.keys(errors).length) {
+      return renderWelcome(req, res, { values: { displayName, bio }, details: profile, errors, status: 400 });
+    }
+    try {
+      await pool.query(
+        'UPDATE users SET display_name = $2, bio = $3, profile = $4, profile_completed_at = now() WHERE id = $1',
+        [req.user.id, displayName, bio, JSON.stringify(profile)],
+      );
+      const target = req.session.afterWelcome ? safeReturnTo(req.session.afterWelcome) : '/';
+      delete req.session.afterWelcome;
+      req.flash('success', 'Schön, dass du da bist! Jetzt kannst du dich verbinden ♥');
+      res.redirect(target);
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/profile', async (req, res, next) => {
@@ -57,12 +124,7 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
     if (bio.length > BIO_MAX) errors.bio = `Die Bio darf höchstens ${BIO_MAX} Zeichen haben.`;
 
     if (Object.keys(errors).length > 0) {
-      return res.status(400).render('profile', {
-        title: 'Profil',
-        values: { displayName, bio },
-        errors,
-        bioMax: BIO_MAX,
-      });
+      return renderProfile(req, res, { values: { displayName, bio }, errors, status: 400 });
     }
     try {
       await pool.query('UPDATE users SET display_name = $1, bio = $2 WHERE id = $3', [

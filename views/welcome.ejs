@@ -1,0 +1,37 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <%- include('partials/flash') %>
+  <section class="welcome-hero">
+    <span class="welcome-step">Schritt 1 von 2</span>
+    <h1>Schön, dass du da bist, <%= user.display_name %>!</h1>
+    <p class="lead">Erzähl ein bisschen über dich. Danach kannst du dich mit deinem Menschen verbinden – und ihr lernt euch gleich noch ein Stückchen besser kennen.</p>
+  </section>
+
+  <% if (Object.keys(detailErrors).length) { %>
+    <p class="notice notice-error" role="alert">Bitte schau dir die markierten Angaben noch einmal an.</p>
+  <% } %>
+
+  <form method="post" action="/welcome" class="panel welcome-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <fieldset class="profile-section">
+      <legend><span aria-hidden="true">💗</span> Das bist du</legend>
+      <label class="field<%= detailErrors.displayName ? ' has-error' : '' %>">
+        <span>Anzeigename <span class="required-mark" aria-hidden="true">*</span></span>
+        <input type="text" name="displayName" value="<%= values.displayName %>" maxlength="40" required autocomplete="nickname">
+        <% if (detailErrors.displayName) { %><small class="error"><%= detailErrors.displayName %></small><% } %>
+      </label>
+      <label class="field<%= detailErrors.bio ? ' has-error' : '' %>">
+        <span>Ein paar Worte über dich <span class="muted small">(optional)</span></span>
+        <textarea name="bio" rows="3" maxlength="<%= bioMax %>" placeholder="Was sollte man über dich wissen?"><%= values.bio %></textarea>
+        <% if (detailErrors.bio) { %><small class="error"><%= detailErrors.bio %></small><% } %>
+      </label>
+    </fieldset>
+    <%- include('partials/profile-form', { details, detailErrors, options }) %>
+    <div class="form-actions">
+      <button class="button button-big" type="submit">Weiter zum Verbinden ♥</button>
+    </div>
+    <p class="hint">Profilbild, Design und alles andere kannst du später jederzeit im Profil ändern.</p>
+  </form>
+</main>
+<%- include('partials/foot') %>

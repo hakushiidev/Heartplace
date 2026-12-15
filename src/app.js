@@ -5,7 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
 const helmet = require('helmet');
-const { csrf, flash, loadUser } = require('./middleware');
+const { csrf, flash, loadUser, requireProfileBeforeConnect } = require('./middleware');
 const { authRouter } = require('./routes/auth');
 const { partnerRouter } = require('./routes/partner');
 const { profileRouter } = require('./routes/profile');
@@ -106,6 +106,7 @@ function createApp({ pool, config, rateLimitMax }) {
   });
   app.use(reminders(pool));
   app.use(notifications(pool));
+  app.use(requireProfileBeforeConnect);
 
   app.use(authRouter(pool, { rateLimitMax }));
 

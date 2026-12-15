@@ -1,5 +1,7 @@
 'use strict';
 
+const { describe } = require('../profile-fields');
+
 // Paarprofil, Partnerprofil und persönliches Design
 const express = require('express');
 const { allowMultipart, requireAuth, verifyCsrf } = require('../middleware');
@@ -152,7 +154,10 @@ function meRouter(pool, { uploadDir }) {
   router.get('/profile/partner', requireAuth, requireCouple(pool), (req, res, next) => {
     const partner = res.locals.partner;
     if (!partner) return next();
-    res.render('partner-profile', { title: partner.display_name, nav: 'profile', p: partner, nickname: null });
+    res.render('partner-profile', {
+      title: partner.display_name, nav: 'profile', p: partner, nickname: null,
+      summary: describe(partner.profile || {}, { forPartner: true }),
+    });
   });
 
   // ======================= Paarprofil =======================

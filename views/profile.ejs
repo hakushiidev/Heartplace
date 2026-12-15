@@ -12,6 +12,26 @@
     </div>
   </section>
 
+  <section class="panel" id="steckbrief" aria-labelledby="steckbrief-title">
+    <div class="panel-head">
+      <h2 id="steckbrief-title">Mein Steckbrief</h2>
+      <% if (user.couple_id) { %><a class="quiet-link" href="/profile/partner">Steckbrief deines Partners →</a><% } %>
+    </div>
+    <% if (!user.profile_completed_at) { %>
+      <p class="notice notice-info">Füll deinen Steckbrief aus, damit ihr euch noch besser kennenlernt.</p>
+    <% } %>
+    <%- include('partials/profile-card', { s: summary, empty: 'Noch leer – erzähl etwas über dich.' }) %>
+    <details class="add-box"<%= Object.keys(detailErrors).length || !user.profile_completed_at ? ' open' : '' %>>
+      <summary>Steckbrief bearbeiten</summary>
+      <% if (Object.keys(detailErrors).length) { %><p class="notice notice-error" role="alert">Bitte schau dir die markierten Angaben noch einmal an.</p><% } %>
+      <form method="post" action="/profile/details" class="stack-form" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include('partials/profile-form', { details, detailErrors, options }) %>
+        <button class="button" type="submit">Steckbrief speichern</button>
+      </form>
+    </details>
+  </section>
+
   <section class="panel" aria-labelledby="look-title">
     <h2 id="look-title">Akzentfarbe und Banner</h2>
     <form method="post" action="/design" class="stack-form">

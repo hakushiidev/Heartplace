@@ -56,8 +56,9 @@ test('Registrierung legt Konto an und meldet direkt an', async () => {
   const reg = await register(agent, 302);
   assert.equal(reg.headers.location, '/');
 
-  const home = await agent.get('/').expect(200);
-  assert.match(home.text, /Hallo, Alex\./);
+  // Neue Konten füllen zuerst ihren Steckbrief aus
+  await agent.get('/').expect(302).expect('Location', '/welcome');
+  assert.match((await agent.get('/welcome').expect(200)).text, /Schön, dass du da bist, Alex!/);
 
   const { rows } = await pool.query('SELECT email, password_hash FROM users');
   assert.equal(rows.length, 1);
@@ -101,10 +102,10 @@ test('Login mit korrekten Daten, danach Logout', async () => {
     .send({ _csrf, email: 'alex@example.com', password: 'sehr-geheim-123' })
     .expect(302)
     .expect('Location', '/');
-  await agent.get('/').expect(200);
+  await agent.get('/').expect(302).expect('Location', '/welcome');
 
-  // Nach dem Login ist eine neue Sitzung aktiv → neues Token von der Startseite holen
-  _csrf = await csrfFrom(agent, '/');
+  // Nach dem Login ist eine neue Sitzung aktiv → neues Token holen
+  _csrf = await csrfFrom(agent, '/welcome');
   await agent.post('/logout').type('form').send({ _csrf }).expect(302).expect('Location', '/login');
   await agent.get('/').expect(302).expect('Location', '/login');
 });
