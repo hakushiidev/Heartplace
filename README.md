@@ -60,13 +60,13 @@ openssl rand -hex 48   # Ergebnis als SESSION_SECRET eintragen
 
 ## 3. Starten
 
-Auf dem NAS brauchst du nur zwei Dateien in einem Ordner: `compose.yaml` und `.env`.
+Auf dem NAS brauchst du nur zwei Dateien in einem Ordner: `docker-compose.yml` und `.env`.
 Das fertige Image baut GitHub Actions bei jedem Push und lädt es nach
 `ghcr.io/hakushiidev/heartplace` (für Intel/AMD und ARM).
 
 ```bash
 mkdir -p /volume1/docker/heartplace && cd /volume1/docker/heartplace
-curl -fsSLO https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/docker-compose.yml
 curl -fsSL  https://raw.githubusercontent.com/hakushiidev/Heartplace/HEAD/.env.example -o .env
 # .env anpassen, dann:
 sudo docker compose up -d
@@ -87,7 +87,7 @@ Schlagen die Tests fehl, wird kein Image veröffentlicht.
 
 Logs: `sudo docker logs heartplace_updater`
 
-Der Updater liest `compose.yaml` und `.env` aus dem Projektordner (schreibgeschützt
+Der Updater liest `docker-compose.yml` und `.env` aus dem Projektordner (schreibgeschützt
 eingebunden). Änderungen an der `.env` greifen also beim nächsten Durchlauf.
 
 ### Image ist privat?
