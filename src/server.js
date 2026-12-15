@@ -2,14 +2,14 @@
 
 const { loadConfig } = require('./config');
 const { createPool } = require('./db');
-const { migrate } = require('./migrate');
+const { checkSchema } = require('./schema-check');
 const { createApp } = require('./app');
 
 async function main() {
   const config = loadConfig();
   const pool = createPool(config.db);
 
-  await migrate(pool);
+  await checkSchema(pool);
 
   const app = createApp({ pool, config });
   const server = app.listen(config.port, () => {

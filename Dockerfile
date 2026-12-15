@@ -9,7 +9,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY views ./views
 COPY public ./public
-COPY migrations ./migrations
 
 USER node
 EXPOSE 3000

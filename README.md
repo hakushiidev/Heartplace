@@ -10,24 +10,29 @@ Beziehungs-Web-App. Aktueller Stand: Registrierung, Anmeldung und Abmeldung.
 Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ NAS: heartspace-app :3000 ──▶ PostgreSQL (NAS)
 ```
 
-## 1. Datenbank vorbereiten (einmalig)
+## 1. Datenbank vorbereiten (als Admin)
 
-Als Postgres-Admin auf dem NAS ausführen. `webuser` muss Eigentümer der
-Datenbank sein (oder `CREATE`-Rechte auf das Schema `public` haben), weil die
-App ihre Tabellen beim Start selbst anlegt bzw. migriert.
+Die App legt **keine** Tabellen an. Das Schema liegt in `db/` und wird vom
+Datenbank-Admin ausgeführt. `webuser` bekommt dabei nur Lese- und Schreibrechte
+(`SELECT`, `INSERT`, `UPDATE`, bei Sitzungen auch `DELETE`), aber kein `CREATE`.
 
 ```sql
+-- einmalig, als Admin
 CREATE ROLE webuser LOGIN PASSWORD 'dein-db-passwort';   -- falls noch nicht vorhanden
-CREATE DATABASE heartspace OWNER webuser;
-```
-
-Existiert die Datenbank schon und gehört einem anderen Nutzer:
-
-```sql
-\c heartspace
+CREATE DATABASE heartspace;
 GRANT CONNECT ON DATABASE heartspace TO webuser;
-GRANT USAGE, CREATE ON SCHEMA public TO webuser;
 ```
+
+```bash
+psql -h <nas-ip> -U <admin> -d heartspace -f db/001_init.sql
+```
+
+Spätere Schemaänderungen kommen als neue, fortlaufend nummerierte Dateien
+(`db/002_….sql` usw.) dazu und werden ebenfalls von dir als Admin ausgeführt.
+
+Beim Start prüft die App, ob alle benötigten Tabellen und Spalten vorhanden und
+für `webuser` lesbar sind. Fehlt etwas, bricht sie mit einer Liste der fehlenden
+Teile ab (sichtbar in `docker compose logs app`).
 
 Läuft Postgres nicht im selben Docker-Netz, muss es auf der NAS-IP lauschen
 (`listen_addresses`) und `pg_hba.conf` muss Verbindungen aus dem Docker-Netz
@@ -63,6 +68,10 @@ Mit eigener Postgres-Instanz im selben Stack (dann `DB_HOST=db` setzen):
 docker compose --profile db up -d --build
 ```
 
+Diese Instanz legt `webuser` mit vollen Rechten an. Wer die Trennung
+Admin/`webuser` auch hier will, legt Datenbank und Rollen besser auf der
+bestehenden NAS-Datenbank an.
+
 Prüfen: `curl http://<nas-ip>:3000/healthz` sollte `{"status":"ok"}` liefern.
 
 ## 4. VPS-Reverse-Proxy
@@ -82,11 +91,15 @@ location / {
 
 ```bash
 npm install
-npm test   # braucht eine leere Test-Datenbank, siehe test/auth.test.js
+npm test   # braucht eine eigene Test-Datenbank, siehe test/auth.test.js
 ```
 
-Tests laufen gegen eine echte PostgreSQL-Instanz. Konfiguriert wird sie über
-`TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER` und `TEST_DB_PASSWORD`.
+Tests laufen gegen eine echte PostgreSQL-Instanz. Das Schema legt dabei ein
+Admin-Benutzer aus `db/*.sql` an, die App läuft als `webuser`. So prüfen die
+Tests auch, ob die vergebenen Rechte reichen. Konfiguriert wird das über
+`TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_ADMIN_USER`,
+`TEST_DB_ADMIN_PASSWORD`, `TEST_DB_USER` und `TEST_DB_PASSWORD`.
+**Achtung:** Die Tabellen der Test-Datenbank werden dabei gelöscht.
 
 ## Sicherheit (Stand jetzt)
 

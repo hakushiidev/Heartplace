@@ -1,31 +1,58 @@
 'use strict';
 
 // Integrationstests gegen eine echte PostgreSQL-Datenbank.
-// Benötigt TEST_DB_* Umgebungsvariablen, z. B.:
-//   TEST_DB_HOST=localhost TEST_DB_NAME=heartspace_test TEST_DB_USER=webuser TEST_DB_PASSWORD=... npm test
+// Das Schema wird wie in Produktion mit einem Admin-Benutzer aus db/*.sql
+// angelegt; die App selbst verbindet sich als webuser (nur Lese-/Schreibrechte).
+//
+//   TEST_DB_HOST=localhost TEST_DB_NAME=heartspace_test \
+//   TEST_DB_ADMIN_USER=postgres TEST_DB_ADMIN_PASSWORD=... \
+//   TEST_DB_USER=webuser TEST_DB_PASSWORD=... npm test
+//
+// ACHTUNG: Die Tabellen der Test-Datenbank werden dabei gelöscht.
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { createPool } = require('../src/db');
-const { migrate } = require('../src/migrate');
+const { checkSchema } = require('../src/schema-check');
 const { createApp } = require('../src/app');
 
-const dbConfig = {
+const base = {
   host: process.env.TEST_DB_HOST || 'localhost',
   port: Number(process.env.TEST_DB_PORT || 5432),
   database: process.env.TEST_DB_NAME || 'heartspace_test',
+};
+const adminConfig = {
+  ...base,
+  user: process.env.TEST_DB_ADMIN_USER || 'postgres',
+  password: process.env.TEST_DB_ADMIN_PASSWORD || '',
+};
+const appConfig = {
+  ...base,
   user: process.env.TEST_DB_USER || 'webuser',
   password: process.env.TEST_DB_PASSWORD || '',
 };
 
+let adminPool;
 let pool;
 let app;
 
 before(async () => {
-  pool = createPool(dbConfig);
-  await pool.query('DROP TABLE IF EXISTS users, user_sessions, schema_migrations CASCADE');
-  await migrate(pool);
+  adminPool = createPool(adminConfig);
+  await adminPool.query('DROP TABLE IF EXISTS users, user_sessions CASCADE');
+
+  // App startet nicht ohne Schema
+  pool = createPool(appConfig);
+  await assert.rejects(checkSchema(pool), /Tabelle "users" fehlt/);
+
+  const dbDir = path.join(__dirname, '..', 'db');
+  for (const file of fs.readdirSync(dbDir).filter((f) => f.endsWith('.sql')).sort()) {
+    await adminPool.query(fs.readFileSync(path.join(dbDir, file), 'utf8'));
+  }
+  await checkSchema(pool);
+
   app = createApp({
     pool,
     config: { sessionSecret: 'test-secret', cookieSecure: false, trustProxy: 0 },
@@ -35,10 +62,11 @@ before(async () => {
 
 after(async () => {
   await pool.end();
+  await adminPool.end();
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE users, user_sessions');
+  await adminPool.query('TRUNCATE users, user_sessions');
 });
 
 async function csrfFrom(agent, path) {
