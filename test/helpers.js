@@ -18,6 +18,9 @@ const { createPool } = require('../src/db');
 const { createApp } = require('../src/app');
 
 const TABLES = [
+  'notifications', 'milestones', 'places', 'songs', 'puzzles', 'pet_notes', 'pets', 'wheels', 'bingo_boards',
+  'bingo_templates', 'choice_answers', 'jar_messages', 'love_note_flags', 'mood_entries', 'quiz_answers', 'quiz_rounds',
+  'custom_questions', 'daily_questions', 'item_tags',
   'daily_answers', 'love_notes', 'moods', 'dashboard_layouts',
   'recipes', 'notes', 'trip_packing', 'trip_entries', 'trips',
   'gifts', 'tasks', 'shopping_items', 'wishlist_items', 'bucket_items', 'date_ideas', 'events',

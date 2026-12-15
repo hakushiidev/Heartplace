@@ -1,0 +1,56 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Paar-Quiz</h1>
+      <p class="lead">Beantwortet dieselben Fragen getrennt und vergleicht danach. Ohne Punkte, nur zum Staunen und Lachen.</p>
+    </div>
+    <div class="page-actions"><a class="button button-ghost" href="/quiz/questions">Eigene Fragen (<%= ownCount %>)</a></div>
+  </div>
+
+  <% if (!archived) { %>
+    <section class="panel panel-accent">
+      <h2>Neue Quizrunde</h2>
+      <form method="post" action="/quiz" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Kategorie</span>
+          <select name="category">
+            <option value="">Gemischt</option>
+            <% for (const c of categories) { %><option value="<%= c.value %>"><%= c.label %></option><% } %>
+          </select>
+        </label>
+        <label class="field"><span>Fragen</span>
+          <select name="count"><option>5</option><option>8</option><option>10</option></select>
+        </label>
+        <button class="button" type="submit">Runde starten</button>
+      </form>
+    </section>
+  <% } %>
+
+  <div class="tabs">
+    <a class="tab" href="/quiz" <%- !archived ? 'aria-current="page"' : '' %>>Aktuelle Runden</a>
+    <a class="tab" href="/quiz?archived=1" <%- archived ? 'aria-current="page"' : '' %>>Archiv</a>
+  </div>
+
+  <% if (!rounds.length) { %>
+    <div class="empty"><p><%= archived ? 'Keine archivierten Runden.' : 'Noch keine Runde. Startet eure erste!' %></p></div>
+  <% } else { %>
+    <ul class="round-list">
+      <% for (const r of rounds) {
+           const status = r.me_done && r.partner_done ? ['done', 'Ergebnisse ansehen']
+             : r.me_done ? ['wait', `Wartet auf ${partner ? partner.display_name : 'Partner'}`]
+             : r.partner_done ? ['you', 'Du bist dran'] : ['open', 'Noch offen']; %>
+        <li>
+          <a class="round-card round-<%= status[0] %>" href="/quiz/<%= r.id %>">
+            <span class="round-icon"><%- icon('quiz') %></span>
+            <span class="round-body"><strong><%= r.title %></strong><span class="muted small"><%= r.count %> Fragen</span></span>
+            <span class="badge badge-<%= status[0] %>"><%= status[1] %></span>
+          </a>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

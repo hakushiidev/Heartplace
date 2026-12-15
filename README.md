@@ -14,9 +14,24 @@ Beziehungs-Web-App für Paare.
 - **Planer:** Kalender (Monat/Woche/Tag, Wiederholungen, Erinnerungen) · Dates
   · Bucket List · Wunschliste · Einkaufsliste (live) · Aufgaben · Reisen mit
   Reiseplan und Packliste · Geschenke · Notizen · Rezepte
+- **Aktivitäten:** Tagesfrage (verborgen, gemeinsam aufdecken, Verlauf,
+  eigene Fragen) · Paar-Quiz · Stimmung · Love Notes (Bild, Sticker, Farben,
+  geplanter Versand, privat, Pinboard) · Nachrichtenglas · Date-Generator ·
+  Würdest du lieber · This or That · Paar-Bingo · Entscheidungsrad ·
+  Haustier · Puzzle · Musik-Wunschliste
+- **Unsere Welt:** Karte mit selbst eingetragenen Orten (OpenStreetMap, kein
+  Standort-Tracking) · Orte · Meilensteine · Statistik
+- **Profile:** eigenes Profil, Paarprofil (Name, Bild, Banner, Song, Spitznamen),
+  sechs Themes (Strawberry Milk, Dreamy Lavender, Matcha Garden, Cloud Nine,
+  Peach Blossom, Midnight Love), Akzentfarbe, Schrift, Hintergrund, Deko,
+  Symbole und Widget-Stil – alles pro Person
+- **Mitteilungen:** Zentrale mit gelesen/ungelesen, Einstellungen je Art,
+  Ruhezeiten, Live-Benachrichtigung
+- **Überall:** Suche, Tags, Favoriten, Archiv mit Wiederherstellen, Sortierung,
+  Schnell-Erstellen-Menü, Live-Abgleich zwischen euch beiden
 - **Sichtbarkeit** pro Eintrag: *Gemeinsam*, *Privat* (nur du) oder
   *Überraschung* (nur du, bis du es freigibst)
-- Partner-Verbindung per Einladungscode, Profil, Hell/Dunkel-Modus
+- Bewusst **ohne** Punkte, Level, Streaks, Ranglisten oder Abzeichen
 
 **Stack:** Node.js 22 (Express 5, EJS), PostgreSQL, Docker.
 
@@ -58,6 +73,7 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 | `008_trips_notes_recipes.sql` | Reisen, Notizen, Rezepte |
 | `009_dashboard.sql` | Dashboard-Anordnung, Stimmung, Liebesnachrichten, Tagesfrage |
 | `010_account_delete.sql` | Erlaubt das Löschen des eigenen Kontos |
+| `011_activities_world.sql` | Aktivitäten, Unsere Welt, Mitteilungen, Tags, Archiv, Paarprofil |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb
@@ -211,4 +227,7 @@ Tests auch, ob die vergebenen Rechte reichen. Konfiguriert wird das über
 - Sitzungen liegen in PostgreSQL und laufen über ein `httpOnly`-Cookie mit `SameSite=Lax`
 - Alle Formulare sind gegen CSRF geschützt
 - Login und Registrierung sind auf 10 Versuche pro 15 Minuten und IP begrenzt
-- Security-Header kommen von helmet
+- Security-Header kommen von helmet. Die Content-Security-Policy erlaubt zusätzlich
+  nur Kartenkacheln von `tile.openstreetmap.org` und die Ortssuche über
+  `nominatim.openstreetmap.org` (nur wenn du aktiv nach einem Ort suchst)
+- Schriften und die Kartenbibliothek liefert die App selbst aus, ohne externe CDNs

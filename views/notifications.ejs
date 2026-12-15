@@ -1,0 +1,72 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <%- include('partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Mitteilungen</h1>
+      <p class="lead">Was bei euch passiert ist – Love Notes, Kommentare, Termine und mehr.</p>
+    </div>
+    <div class="page-actions">
+      <form method="post" action="/notifications/read-all"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button button-ghost" type="submit">Alle als gelesen markieren</button></form>
+    </div>
+  </div>
+  <% if (quiet) { %><p class="notice notice-info">☾ Gerade ist Ruhezeit – neue Mitteilungen werden oben nicht hervorgehoben.</p><% } %>
+  <% if (prefs.off) { %><p class="notice notice-info">Mitteilungen sind ausgeschaltet. Du kannst sie unten wieder aktivieren.</p><% } %>
+
+  <div class="tabs">
+    <a class="tab" href="/notifications" <%- !unreadOnly ? 'aria-current="page"' : '' %>>Verlauf</a>
+    <a class="tab" href="/notifications?filter=unread" <%- unreadOnly ? 'aria-current="page"' : '' %>>Ungelesen (<%= unread %>)</a>
+  </div>
+
+  <% if (!items.length) { %>
+    <div class="empty"><p><%= unreadOnly ? 'Alles gelesen ✓' : 'Noch keine Mitteilungen.' %></p></div>
+  <% } else { %>
+    <ul class="notif-list">
+      <% for (const n of items) { const k = kinds[n.kind] || { icon: 'bell' }; %>
+        <li class="notif<%= n.read_at ? '' : ' is-unread' %>">
+          <span class="notif-icon"><%- icon(k.icon) %></span>
+          <a class="notif-body" href="/notifications/<%= n.id %>/open">
+            <strong><%= n.title %></strong>
+            <% if (n.body) { %><span class="muted small"><%= n.body %></span><% } %>
+            <span class="muted small"><%= formatDateTime(n.show_at) %></span>
+          </a>
+          <form method="post" action="/notifications/<%= n.id %>/toggle">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="filter" value="<%= unreadOnly ? 'unread' : '' %>">
+            <button class="link-button small" type="submit"><%= n.read_at ? 'Ungelesen' : 'Gelesen' %></button>
+          </form>
+        </li>
+      <% } %>
+    </ul>
+    <form method="post" action="/notifications/clear" class="center">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="link-button small" type="submit" data-confirm="Alle gelesenen Mitteilungen löschen?">Gelesene löschen</button>
+    </form>
+  <% } %>
+
+  <section class="panel" id="settings">
+    <h2>Einstellungen</h2>
+    <form method="post" action="/notifications/settings" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="check"><input type="checkbox" name="off" <%= prefs.off ? 'checked' : '' %>><span><strong>Alle Mitteilungen ausschalten</strong></span></label>
+      <fieldset class="field">
+        <legend>Diese Mitteilungen möchte ich bekommen</legend>
+        <div class="check-list">
+          <% for (const [k, v] of Object.entries(kinds)) { %>
+            <label class="check"><input type="checkbox" name="kind_<%= k %>" <%= prefs.kinds[k] !== false ? 'checked' : '' %>><span><%= v.label %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Ruhezeiten</legend>
+        <div class="form-row">
+          <label class="field"><span>Von</span><input type="time" name="quietFrom" value="<%= prefs.quietFrom %>"></label>
+          <label class="field"><span>Bis</span><input type="time" name="quietTo" value="<%= prefs.quietTo %>"></label>
+        </div>
+        <small class="hint">In dieser Zeit zeigt die Glocke keine Zahl und es erscheinen keine Hinweise. Leer lassen für keine Ruhezeit.</small>
+      </fieldset>
+      <button class="button" type="submit">Speichern</button>
+    </form>
+  </section>
+</main>
+<%- include('partials/foot') %>

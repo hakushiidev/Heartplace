@@ -1,0 +1,60 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Nachrichtenglas</h1>
+  <p class="lead">Ein Glas voller lieber Worte. Zieh eine Nachricht – oder leg selbst eine für <%= partner ? partner.display_name : 'dein Gegenüber' %> hinein.</p>
+
+  <div class="chips" role="navigation" aria-label="Kategorien">
+    <% for (const c of categories) { %>
+      <a class="chip" href="/jar?category=<%= c.value %>" <%- category === c.value ? 'aria-current="true"' : '' %>><%= c.emoji %> <%= c.label %> <span class="muted">(<%= counts[c.value] %>)</span></a>
+    <% } %>
+  </div>
+
+  <section class="jar-stage">
+    <div class="jar<%= drawn ? ' is-drawn' : '' %>" aria-hidden="true">
+      <div class="jar-lid"></div>
+      <div class="jar-glass">
+        <% for (let i = 0; i < 9; i++) { %><span class="jar-paper jar-paper-<%= i %>"></span><% } %>
+      </div>
+    </div>
+    <form method="post" action="/jar/draw">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="category" value="<%= category %>">
+      <button class="button button-big" type="submit">Nachricht ziehen</button>
+    </form>
+    <% if (drawn) { const c = categories.find((x) => x.value === drawn.category); %>
+      <div class="drawn-note" id="drawn" role="status">
+        <span class="drawn-cat"><%= c.emoji %> <%= c.label %></span>
+        <p class="drawn-text"><%= drawn.body %></p>
+        <% if (drawn.author) { %><p class="muted small">— hineingelegt von <%= drawn.author %></p><% } %>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <h2>Eine Nachricht hineinlegen</h2>
+    <p class="panel-text"><%= partner ? partner.display_name : 'Dein Gegenüber' %> kann sie beim nächsten Ziehen finden.<% if (partnerCount) { %> Von <%= partner.display_name %> liegen schon <%= partnerCount %> Nachrichten für dich im Glas. 🤫<% } %></p>
+    <form method="post" action="/jar/messages" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Kategorie</span>
+        <select name="category"><% for (const c of categories) { %><option value="<%= c.value %>" <%= category === c.value ? 'selected' : '' %>><%= c.emoji %> <%= c.label %></option><% } %></select></label>
+      <label class="field"><span>Nachricht</span><textarea name="body" rows="3" maxlength="500" required></textarea></label>
+      <button class="button" type="submit">Ins Glas legen</button>
+    </form>
+    <% if (own.length) { %>
+      <h3 class="small-heading">Deine Nachrichten im Glas</h3>
+      <ul class="catalog-list">
+        <% for (const m of own) { const c = categories.find((x) => x.value === m.category); %>
+          <li class="is-own"><span><%= c ? c.emoji : '' %> <%= m.body %></span>
+            <form method="post" action="/jar/messages/<%= m.id %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="icon-button" type="submit" aria-label="Löschen" data-confirm="Diese Nachricht aus dem Glas nehmen?">×</button>
+            </form>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/foot') %>

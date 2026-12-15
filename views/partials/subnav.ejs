@@ -1,9 +1,11 @@
 <% const loc = locals.location; %>
-<% if (loc && sections[loc.section]) { const sec = sections[loc.section]; %>
-  <nav class="subnav" aria-label="<%= sec.label %>">
-    <a class="subnav-home" href="<%= sec.path %>" <%- !loc.item ? 'aria-current="page"' : '' %>>Übersicht</a>
-    <% for (const it of sec.items) { %>
-      <a href="<%= it.path %>" <%- loc.item === it.key ? 'aria-current="page"' : '' %>><%= it.label %></a>
-    <% } %>
-  </nav>
+<% if (loc && sections[loc.section]) { const sec = sections[loc.section]; const items = user.couple_id ? sec.items : []; %>
+  <% if (items.length) { %>
+    <nav class="subnav" aria-label="<%= sec.label %>">
+      <a class="subnav-home" href="<%= sec.path %>" <%- !loc.item ? 'aria-current="page"' : '' %>>Übersicht</a>
+      <% for (const it of items) { %>
+        <a href="<%= it.path %>" <%- loc.item === it.key ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label %></span></a>
+      <% } %>
+    </nav>
+  <% } %>
 <% } %>

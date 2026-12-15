@@ -16,6 +16,15 @@ const { memoriesRouter } = require('./routes/memories');
 const { calendarRouter, eventExtras, reminders } = require('./routes/calendar');
 const { shoppingRouter } = require('./routes/shopping');
 const { dashboardRouter } = require('./routes/dashboard');
+const { questionsRouter } = require('./routes/questions');
+const { feelingsRouter } = require('./routes/feelings');
+const { quizRouter } = require('./routes/quiz');
+const { gamesRouter } = require('./routes/games');
+const { playroomRouter } = require('./routes/playroom');
+const { worldRouter } = require('./routes/world');
+const { meRouter, designOf } = require('./routes/me');
+const { globalRouter } = require('./routes/global');
+const { notifications } = require('./notify');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
 const { SECTIONS, locate } = require('./sections');
@@ -37,16 +46,24 @@ function createApp({ pool, config, rateLimitMax }) {
     }) + ' Uhr';
   app.locals.time = time;
   app.locals.sections = SECTIONS;
+  app.locals.icon = require('./icons').icon;
 
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
-        // blob: für die Vorschau ausgewählter Bilder vor dem Hochladen
-        'img-src': ["'self'", 'data:', 'blob:'],
+        // blob: für die Vorschau ausgewählter Bilder vor dem Hochladen,
+        // OpenStreetMap für die Kartenkacheln
+        'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
+        // Ortssuche auf der Karte
+        'connect-src': ["'self'", 'https://nominatim.openstreetmap.org'],
       },
     },
   }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+  // Bibliotheken aus node_modules (Karte, Schriften) – ohne externe CDNs
+  const vendor = (name, dir) => app.use(`/vendor/${name}`, express.static(path.join(__dirname, '..', 'node_modules', dir), { maxAge: '7d' }));
+  vendor('leaflet', 'leaflet/dist');
+  for (const font of ['nunito', 'fraunces', 'quicksand', 'caveat']) vendor(font, `@fontsource/${font}/files`);
   app.use(express.urlencoded({ extended: false, limit: '200kb' }));
   app.use(express.json({ limit: '50kb' }));
 
@@ -84,12 +101,15 @@ function createApp({ pool, config, rateLimitMax }) {
     res.locals.originalUrl = req.originalUrl;
     res.locals.today = time.today();
     res.locals.partner = res.locals.partner || null;
+    res.locals.design = designOf(req.user?.settings || {});
     next();
   });
   app.use(reminders(pool));
+  app.use(notifications(pool));
 
   app.use(authRouter(pool, { rateLimitMax }));
 
+  app.use(globalRouter(pool));
   app.use(dashboardRouter(pool));
   app.use(partnerRouter(pool, { rateLimitMax }));
   app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
@@ -98,6 +118,13 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(memoriesRouter(pool, { uploadDir: config.uploadDir }));
   app.use(calendarRouter(pool));
   app.use(shoppingRouter(pool));
+  app.use(questionsRouter(pool));
+  app.use(feelingsRouter(pool, { uploadDir: config.uploadDir }));
+  app.use(quizRouter(pool));
+  app.use(gamesRouter(pool));
+  app.use(playroomRouter(pool));
+  app.use(worldRouter(pool));
+  app.use(meRouter(pool, { uploadDir: config.uploadDir }));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

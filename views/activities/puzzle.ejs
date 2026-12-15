@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/puzzle">← Puzzle</a></p>
+  <h1><%= puzzle.title %></h1>
+  <p class="lead"><%= puzzle.finished_at ? `Fertig gelegt am ${formatDate(puzzle.finished_at)} 🧩💞` : `${placed} von ${puzzle.size * puzzle.size} Teilen liegen richtig. Tippe zwei Teile an, um sie zu tauschen.` %></p>
+
+  <% const n = puzzle.size; %>
+  <div class="puzzle<%= puzzle.finished_at ? ' is-finished' : '' %>" style="--n: <%= n %>; aspect-ratio: <%= ratio %>" data-puzzle data-swap-url="/puzzle/<%= puzzle.id %>/swap">
+    <% puzzle.state.forEach((tile, pos) => { const row = Math.floor(tile / n); const col = tile % n; %>
+      <form method="post" action="/puzzle/<%= puzzle.id %>/swap">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (selected !== null) { %><input type="hidden" name="a" value="<%= selected %>"><input type="hidden" name="b" value="<%= pos %>">
+        <% } else { %><input type="hidden" name="a" value="<%= pos %>"><% } %>
+        <button class="puzzle-tile<%= tile === pos ? ' is-right' : '' %><%= selected === pos ? ' is-selected' : '' %>" type="submit" data-pos="<%= pos %>"
+          style="background-image: url(<%= image %>); background-size: <%= n * 100 %>% <%= n * 100 %>%; background-position: <%= n > 1 ? (col * 100 / (n - 1)).toFixed(3) : 0 %>% <%= n > 1 ? (row * 100 / (n - 1)).toFixed(3) : 0 %>%"
+          aria-label="Teil an Position <%= pos + 1 %><%= tile === pos ? ' (richtig)' : '' %>" <%= puzzle.finished_at ? 'disabled' : '' %>></button>
+      </form>
+    <% }) %>
+  </div>
+
+  <details class="puzzle-preview">
+    <summary>Vorlage ansehen</summary>
+    <img src="<%= image %>" alt="Das fertige Motiv">
+  </details>
+
+  <footer class="detail-foot">
+    <span></span>
+    <div class="detail-foot-actions">
+      <form method="post" action="/puzzle/<%= puzzle.id %>/shuffle">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small button-secondary" type="submit" data-confirm="Neu mischen? Der bisherige Stand geht verloren.">Neu mischen</button>
+      </form>
+      <form method="post" action="/puzzle/<%= puzzle.id %>/delete">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small button-danger" type="submit" data-confirm="Dieses Puzzle löschen?">Löschen</button>
+      </form>
+    </div>
+  </footer>
+</main>
+<%- include('../partials/foot') %>

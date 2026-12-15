@@ -79,16 +79,23 @@ test('Anpassen: verschieben, Größe, ausblenden, entfernen, hinzufügen, konfig
   assert.deepEqual(order((await mia.get('/').expect(200)).text), DEFAULT_ORDER);
 });
 
-test('Frage des Tages: Antwort des Partners erst nach eigener Antwort', async () => {
+test('Frage des Tages: Antworten bleiben verborgen, bis gemeinsam aufgedeckt wird', async () => {
   const { mia, ben } = await h.connectedPair(app);
-  await h.postForm(ben, '/daily-question', { answer: 'Unser Picknick' });
+  await h.postForm(ben, '/daily-question', { answer: 'Unser Picknick', back: '/' });
   const before2 = (await mia.get('/').expect(200)).text;
   assert.doesNotMatch(before2, /Unser Picknick/);
   assert.match(before2, /Ben hat schon geantwortet/);
-  await h.postForm(mia, '/daily-question', { answer: 'Der Sonnenuntergang' });
+  await h.postForm(mia, '/daily-question', { answer: 'Der Sonnenuntergang', back: '/' });
   const after2 = (await mia.get('/').expect(200)).text;
-  assert.match(after2, /Unser Picknick/);
-  assert.match(after2, /Der Sonnenuntergang/);
+  assert.doesNotMatch(after2, /Unser Picknick/, 'noch nicht aufgedeckt');
+  assert.match(after2, /Gemeinsam aufdecken/);
+  await h.postForm(ben, '/questions/reveal', {});
+  const revealed = (await mia.get('/').expect(200)).text;
+  assert.match(revealed, /Unser Picknick/);
+  assert.match(revealed, /Der Sonnenuntergang/);
+  // Nach dem Aufdecken lässt sich nichts mehr ändern
+  await h.postForm(ben, '/questions/answer', { answer: 'Doch was anderes' });
+  assert.match((await mia.get('/questions').expect(200)).text, /Unser Picknick/);
 });
 
 test('Stimmung, Liebesnachrichten (gelesen), Jahrestag', async () => {

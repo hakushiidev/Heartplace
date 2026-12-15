@@ -30,19 +30,46 @@ for (const input of document.querySelectorAll('input[type=file][data-autosubmit]
   });
 }
 
-// Benutzermenü schließen, wenn man daneben klickt
+// Menüs (Benutzer, Schnell erstellen) schließen, wenn man daneben klickt oder Esc drückt
 document.addEventListener('click', (event) => {
-  for (const menu of document.querySelectorAll('details.usermenu[open]')) {
+  for (const menu of document.querySelectorAll('details.usermenu[open], details[data-menu][open]')) {
     if (!menu.contains(event.target)) menu.open = false;
   }
 });
-
-// Sicherheitsabfrage vor dem Löschen
-document.addEventListener('submit', (event) => {
-  const button = event.submitter;
-  const message = button?.dataset.confirm || event.target.dataset.confirm;
-  if (message && !window.confirm(message)) event.preventDefault();
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  for (const menu of document.querySelectorAll('details[data-menu][open]')) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
 });
+
+// Einheitlicher Bestätigungsdialog (statt window.confirm)
+(() => {
+  const dialog = document.querySelector('[data-confirm-dialog]');
+  let confirmed = null;
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    const button = event.submitter;
+    const message = button?.dataset.confirm || form.dataset.confirm;
+    if (!message) return;
+    if (confirmed === form) { confirmed = null; return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      if (window.confirm(message)) { confirmed = form; form.requestSubmit(button || undefined); }
+      return;
+    }
+    dialog.querySelector('[data-confirm-text]').textContent = message;
+    const ok = dialog.querySelector('[data-confirm-ok]');
+    ok.textContent = /lösch|entfern/i.test(message) ? 'Ja, löschen' : 'Ja, weiter';
+    dialog.returnValue = '';
+    dialog.showModal();
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'ok') { confirmed = form; form.requestSubmit(button || undefined); }
+    }, { once: true });
+  }, true);
+})();
 
 // Upload-Formulare: Knopf während des Hochladens sperren
 for (const form of document.querySelectorAll('[data-upload-form]')) {
@@ -244,6 +271,7 @@ document.addEventListener('keydown', (e) => {
 // Live-Listen (Einkaufsliste): Formulare per fetch absenden, Liste bei
 // Änderungen (auch vom Partner) neu laden.
 for (const holder of document.querySelectorAll('[data-live-list]')) {
+  window.heartplaceOwnLive = true;
   const listUrl = holder.dataset.liveList;
   const status = document.querySelector('[data-live-status]');
   let loading = null;
@@ -343,3 +371,356 @@ for (const grid of document.querySelectorAll('[data-dash-sortable]')) {
 
 // Unternavigation: aktiven Punkt sichtbar machen (schmale Bildschirme)
 document.querySelector('.subnav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
+// ======================================================================
+// Hinweise (Toasts)
+// ======================================================================
+function toast(html, { action = null, timeout = 6000 } = {}) {
+  const region = document.querySelector('[data-toasts]');
+  if (!region) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = html;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'button button-small';
+    b.textContent = action.label;
+    b.addEventListener('click', () => { action.run(); el.remove(); });
+    el.append(b);
+  }
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'icon-button';
+  close.setAttribute('aria-label', 'Hinweis schließen');
+  close.textContent = '×';
+  close.addEventListener('click', () => el.remove());
+  el.append(close);
+  region.append(el);
+  if (timeout) setTimeout(() => el.remove(), timeout);
+}
+
+// ======================================================================
+// Seiteninhalt neu laden, ohne die ganze Seite zu wechseln
+// ======================================================================
+let dirty = false;
+document.addEventListener('input', (e) => { if (e.target.closest('main form')) dirty = true; });
+document.addEventListener('submit', () => { dirty = false; });
+
+async function refreshMain({ force = false } = {}) {
+  const main = document.querySelector('main#main');
+  if (!main) return;
+  const busy = document.activeElement && document.activeElement.closest('main') &&
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+  if (!force && (dirty || busy || document.querySelector('dialog[open]'))) {
+    toast('Dein Gegenüber hat hier gerade etwas geändert.', { action: { label: 'Neu laden', run: () => location.reload() } });
+    return;
+  }
+  try {
+    const res = await fetch(location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+    if (!res.ok || res.redirected) return;
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const next = doc.querySelector('main#main');
+    if (!next) return;
+    const scroll = window.scrollY;
+    main.replaceWith(next);
+    window.scrollTo(0, scroll);
+    initDynamic(next);
+  } catch { /* offline o. ä.: beim nächsten Mal */ }
+}
+
+// Formulare mit data-live (außerhalb der Einkaufsliste): per fetch senden
+document.addEventListener('submit', async (event) => {
+  const form = event.target;
+  if (!form.matches('form[data-live]') || event.defaultPrevented || form.closest('[data-live-list]')) return;
+  event.preventDefault();
+  try {
+    const res = await fetch(form.action, {
+      method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { 'x-live': '1' }, credentials: 'same-origin',
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    await refreshMain({ force: true });
+  } catch {
+    form.submit();
+  }
+});
+
+// ======================================================================
+// Live-Kanal: Abgleich zwischen euch beiden und Benachrichtigungen
+// ======================================================================
+(() => {
+  const me = document.body.dataset.user;
+  if (!me || !('EventSource' in window)) return;
+  const bell = document.querySelector('[data-bell]');
+  const count = document.querySelector('[data-bell-count]');
+
+  const updateBell = async (announce) => {
+    try {
+      const res = await fetch('/notifications/peek', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (count) {
+        count.textContent = data.unread > 99 ? '99+' : String(data.unread);
+        count.hidden = !data.unread || data.quiet;
+      }
+      if (bell) bell.classList.toggle('has-unread', data.unread > 0);
+      const first = data.items.find((i) => i.unread);
+      if (announce && first && !data.quiet) {
+        const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        toast(`<a href="/notifications/${first.id}/open"><strong>${esc(first.title)}</strong>${first.body ? `<br><span class="small">${esc(first.body)}</span>` : ''}</a>`);
+      }
+    } catch { /* egal */ }
+  };
+
+  let source;
+  const connect = () => {
+    source = new EventSource('/live');
+    source.addEventListener('notify', (e) => {
+      const data = JSON.parse(e.data || '{}');
+      updateBell(!data.read);
+    });
+    source.addEventListener('sync', (e) => {
+      const data = JSON.parse(e.data || '{}');
+      if (data.by === me || window.heartplaceOwnLive) return;
+      const here = location.pathname;
+      const related = here === data.path || here.startsWith(`${data.path}/`) || (data.path.startsWith(here) && here !== '/');
+      if (related) refreshMain();
+    });
+  };
+  connect();
+  window.addEventListener('pagehide', () => source && source.close());
+})();
+
+// ======================================================================
+// Dynamische Bereiche (werden nach dem Neuladen von <main> neu verbunden)
+// ======================================================================
+function initDynamic(root = document) {
+  initWheel(root);
+  initPuzzle(root);
+  initPet(root);
+  initMaps(root);
+  initQuizForm(root);
+  // Beim ersten Laden verbindet das schon der Code ganz oben
+  for (const input of root === document ? [] : root.querySelectorAll('input[type=file][data-autosubmit]')) {
+    if (input.dataset.bound) continue;
+    input.dataset.bound = '1';
+    input.addEventListener('change', () => { if (input.files.length) input.form.requestSubmit(); });
+  }
+}
+
+// ---------- Entscheidungsrad ----------
+function initWheel(root) {
+  for (const stage of root.querySelectorAll('[data-wheel]')) {
+    const form = stage.querySelector('[data-wheel-form]');
+    const disc = stage.querySelector('[data-wheel-disc]');
+    const result = stage.querySelector('[data-wheel-result]');
+    const n = Number(stage.dataset.count);
+    let turns = 0;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      result.textContent = 'Dreht …';
+      try {
+        const res = await fetch(stage.dataset.spinUrl, {
+          method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { 'x-live': '1' }, credentials: 'same-origin',
+        });
+        const data = await res.json();
+        const seg = 360 / n;
+        turns += 5;
+        const target = turns * 360 + (360 - (data.index * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        disc.style.transition = reduce ? 'none' : 'transform 4.2s cubic-bezier(.17,.84,.25,1)';
+        disc.style.transform = `rotate(${target}deg)`;
+        setTimeout(() => {
+          result.innerHTML = '';
+          const strong = document.createElement('strong');
+          strong.textContent = data.result;
+          result.append('Das Rad sagt: ', strong, ' ✨');
+          result.classList.add('is-new');
+          button.disabled = false;
+        }, reduce ? 50 : 4300);
+      } catch {
+        form.submit();
+      }
+    });
+  }
+}
+
+// ---------- Puzzle: zwei Teile antippen, um sie zu tauschen ----------
+function initPuzzle(root) {
+  for (const board of root.querySelectorAll('[data-puzzle]')) {
+    let first = null;
+    board.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const tile = event.submitter || event.target.querySelector('button');
+      if (!tile || tile.disabled) return;
+      if (first === null) {
+        first = Number(tile.dataset.pos);
+        tile.classList.add('is-selected');
+        return;
+      }
+      const second = Number(tile.dataset.pos);
+      const a = first;
+      first = null;
+      board.querySelector('.is-selected')?.classList.remove('is-selected');
+      if (a === second) return;
+      const body = new URLSearchParams({ _csrf: event.target.querySelector('[name=_csrf]').value, a, b: second });
+      // Sofort tauschen (fühlt sich schneller an), danach mit dem Server abgleichen
+      const tA = board.querySelector(`[data-pos="${a}"]`);
+      const bgA = tA.style.backgroundPosition;
+      tA.style.backgroundPosition = tile.style.backgroundPosition;
+      tile.style.backgroundPosition = bgA;
+      try {
+        await fetch(board.dataset.swapUrl, { method: 'POST', body, headers: { 'x-live': '1' }, credentials: 'same-origin' });
+      } finally {
+        refreshMain({ force: true });
+      }
+    });
+  }
+}
+
+// ---------- Haustier: Animationen ohne Neuladen ----------
+function initPet(root) {
+  const actor = root.querySelector('[data-pet-actor]');
+  if (!actor) return;
+  for (const link of root.querySelectorAll('[data-pet-anim]')) {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      actor.className = actor.className.replace(/pet-anim-\w+/, `pet-anim-${link.dataset.petAnim}`);
+      for (const l of root.querySelectorAll('[data-pet-anim]')) l.setAttribute('aria-pressed', String(l === link));
+      history.replaceState(null, '', `?anim=${link.dataset.petAnim}`);
+    });
+  }
+}
+
+// ---------- Quiz: Antwortmöglichkeiten nur bei Multiple Choice ----------
+function initQuizForm(root) {
+  for (const form of root.querySelectorAll('[data-quiz-form]')) {
+    const box = form.querySelector('[data-options]');
+    const sync = () => { box.hidden = form.querySelector('[name=kind]:checked')?.value !== 'choice'; };
+    form.addEventListener('change', sync);
+    sync();
+  }
+}
+
+// ---------- Karten (Leaflet, lokal ausgeliefert) ----------
+let leafletLoading = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (!leafletLoading) {
+    leafletLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/vendor/leaflet/leaflet.js';
+      s.onload = () => resolve(window.L);
+      s.onerror = reject;
+      document.head.append(s);
+    });
+  }
+  return leafletLoading;
+}
+
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+function heartIcon(L, fav) {
+  return L.divIcon({
+    className: `map-heart${fav ? ' is-fav' : ''}`,
+    html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7a5.3 5.3 0 0 1 7.5-7.5L12 6.2l1-1a5.3 5.3 0 0 1 7.5 7.5Z"/></svg>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 27],
+    popupAnchor: [0, -24],
+  });
+}
+
+function initMaps(root) {
+  const maps = root.querySelectorAll('[data-map]');
+  const pickers = root.querySelectorAll('[data-map-picker]');
+  if (!maps.length && !pickers.length) return;
+  loadLeaflet().then((L) => {
+    for (const el of maps) {
+      if (el.dataset.bound) continue;
+      el.dataset.bound = '1';
+      const points = JSON.parse(el.dataset.points || '[]');
+      const map = L.map(el, { scrollWheelZoom: false }).setView([51.1, 10.4], 5);
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR }).addTo(map);
+      const markers = {};
+      for (const p of points) {
+        const m = L.marker([p.lat, p.lng], { icon: heartIcon(L, p.fav), title: p.title }).addTo(map);
+        const box = document.createElement('div');
+        box.className = 'map-popup';
+        if (p.img) { const img = document.createElement('img'); img.src = p.img; img.alt = ''; box.append(img); }
+        const a = document.createElement('a');
+        a.href = `/places/${p.id}`;
+        a.textContent = p.title;
+        box.append(a);
+        if (p.sub) { const s = document.createElement('span'); s.textContent = p.sub; box.append(s); }
+        m.bindPopup(box);
+        markers[p.id] = m;
+      }
+      if (points.length === 1) map.setView([points[0].lat, points[0].lng], 13);
+      else if (points.length > 1) map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40] });
+      const focus = el.dataset.focus && markers[el.dataset.focus];
+      if (focus) { map.setView(focus.getLatLng(), 14); focus.openPopup(); }
+      for (const link of root.querySelectorAll('[data-place]')) {
+        link.addEventListener('mouseenter', () => markers[link.dataset.place]?.openPopup());
+      }
+    }
+    for (const el of pickers) {
+      if (el.dataset.bound) continue;
+      el.dataset.bound = '1';
+      const lat = document.querySelector(el.dataset.lat);
+      const lng = document.querySelector(el.dataset.lng);
+      const address = document.querySelector(el.dataset.address);
+      const canvas = el.querySelector('[data-map-canvas]');
+      const num = (v) => Number(String(v).replace(',', '.'));
+      const has = lat.value && lng.value && Number.isFinite(num(lat.value)) && Number.isFinite(num(lng.value));
+      const map = L.map(canvas).setView(has ? [num(lat.value), num(lng.value)] : [51.1, 10.4], has ? 13 : 5);
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR }).addTo(map);
+      let marker = has ? L.marker([num(lat.value), num(lng.value)], { icon: heartIcon(L, false) }).addTo(map) : null;
+      const set = (ll, zoom) => {
+        lat.value = ll.lat.toFixed(6).replace('.', ',');
+        lng.value = ll.lng.toFixed(6).replace('.', ',');
+        if (marker) marker.setLatLng(ll); else marker = L.marker(ll, { icon: heartIcon(L, false) }).addTo(map);
+        if (zoom) map.setView(ll, zoom);
+      };
+      map.on('click', (e) => set(e.latlng));
+      const query = el.querySelector('[data-map-query]');
+      const list = el.querySelector('[data-map-results]');
+      const find = async () => {
+        const q = query.value.trim();
+        if (q.length < 3) return;
+        list.hidden = false;
+        list.innerHTML = '<li class="muted small">Suche …</li>';
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=de&q=${encodeURIComponent(q)}`);
+          const results = await res.json();
+          list.innerHTML = '';
+          if (!results.length) list.innerHTML = '<li class="muted small">Nichts gefunden.</li>';
+          for (const r of results) {
+            const li = document.createElement('li');
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'link-button';
+            b.textContent = r.display_name;
+            b.addEventListener('click', () => {
+              set({ lat: Number(r.lat), lng: Number(r.lon) }, 15);
+              if (address && !address.value) address.value = r.display_name.slice(0, 300);
+              list.hidden = true;
+            });
+            li.append(b);
+            list.append(li);
+          }
+        } catch {
+          list.innerHTML = '<li class="muted small">Die Suche ist gerade nicht erreichbar. Tippe stattdessen auf die Karte.</li>';
+        }
+      };
+      el.querySelector('[data-map-find]').addEventListener('click', find);
+      query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    }
+  }).catch(() => {
+    for (const el of [...maps, ...pickers]) el.classList.add('map-failed');
+  });
+}
+
+initDynamic(document);

@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page page-wide">
+  <h1>Favoriten</h1>
+  <p class="lead">Alles, was ihr mit einem Herz markiert habt – an einem Ort.</p>
+  <% if (!photos.length && !groups.length && !notes.length) { %>
+    <div class="empty"><p>Noch keine Favoriten. Tippe bei Fotos, Momenten oder Rezepten auf das Herz.</p></div>
+  <% } %>
+  <% if (photos.length) { %>
+    <section class="search-group">
+      <h2>Fotos</h2>
+      <ul class="fav-photos"><% for (const p of photos) { %><li><a href="/photos/<%= p.id %>"><img src="/media/<%= p.media_id %>/400" alt="<%= p.caption || '' %>" loading="lazy"></a></li><% } %></ul>
+    </section>
+  <% } %>
+  <% for (const g of groups) { %>
+    <section class="search-group">
+      <h2><a href="<%= g.path %>?favorite=1"><%= g.label %></a></h2>
+      <ul class="search-results">
+        <% for (const it of g.items) { %><li><a href="<%= it.url %>"><% if (it.media_id) { %><img src="/media/<%= it.media_id %>/400" alt="" loading="lazy"><% } %><span><%= it.title %></span></a></li><% } %>
+      </ul>
+    </section>
+  <% } %>
+  <% if (notes.length) { %>
+    <section class="search-group">
+      <h2><a href="/love-notes?view=favorites">Love Notes</a></h2>
+      <ul class="search-results"><% for (const n of notes) { %><li><a href="/love-notes?view=favorites"><span><%= n.sticker || '💌' %> <%= n.body.slice(0, 100) %></span></a></li><% } %></ul>
+    </section>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <%- include('../partials/topbar') %>
-<main class="page page-wide">
+<main id="main" class="page page-wide">
   <%- include('../partials/flash') %>
   <div class="page-head">
     <div>
@@ -47,6 +47,14 @@
         </select>
       </label>
     <% } %>
+    <label>
+      <span class="visually-hidden">Sortierung</span>
+      <select name="sort">
+        <option value="">Sortierung: Standard</option>
+        <% for (const o of sorts) { %><option value="<%= o.value %>" <%= filters.sort === o.value ? 'selected' : '' %>><%= o.label %></option><% } %>
+      </select>
+    </label>
+    <% if (filters.tag) { %><input type="hidden" name="tag" value="<%= filters.tag %>"><% } %>
     <% if (def.favorite) { %>
       <label class="check">
         <input type="checkbox" name="favorite" value="1" <%= filters.favorite ? 'checked' : '' %>>
@@ -54,6 +62,7 @@
       </label>
     <% } %>
     <button class="button button-small button-secondary" type="submit">Filtern</button>
+    <% if (filters.tag) { %><span class="tag tag-active">#<%= filters.tag %></span><% } %>
     <% if (Object.keys(filters).length) { %><a class="quiet-link" href="<%= def.path %><%= view === 'archive' ? '?view=archive' : '' %>">Zurücksetzen</a><% } %>
   </form>
 
@@ -108,6 +117,9 @@
               <% } } %>
               <%- include('../partials/visibility-badge', { vis: item.visibility }) %>
             </div>
+            <% if (item.tags && item.tags.length) { %>
+              <p class="tags"><% for (const t of item.tags) { %><a class="tag" href="<%= def.path %>?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% } %></p>
+            <% } %>
             <% if (def.status && def.status.done && !done) { %>
               <form method="post" action="<%= def.path %>/<%= item.id %>/status" class="card-quick">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -120,6 +132,9 @@
         </li>
       <% } %>
     </ul>
+  <% } %>
+  <% if (archivedCount) { %>
+    <p class="list-foot"><a class="quiet-link" href="/archive?area=<%= def.key %>">Archiv: <%= archivedCount %> <%= archivedCount === 1 ? 'Eintrag' : 'Einträge' %> →</a></p>
   <% } %>
 </main>
 <%- include('../partials/foot') %>

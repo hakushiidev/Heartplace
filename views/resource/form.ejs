@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <%- include('../partials/topbar') %>
-<main class="page">
+<main id="main" class="page">
   <%- include('../partials/flash') %>
   <p class="backlink"><a href="<%= item ? `${def.path}/${item.id}` : def.path %>">← <%= item ? 'Zurück zum Eintrag' : def.title %></a></p>
   <h1><%= title %></h1>
@@ -48,6 +48,18 @@
           <small class="hint">Bis zu 20 Bilder auf einmal, je bis 15 MB.</small>
         </div>
       <% } else { %>
+        <% if (f.mapPicker) { %>
+          <div class="field field-wide map-picker" data-map-picker data-lat="#f-latitude" data-lng="#f-longitude" data-address="#f-address">
+            <span class="field-label">Ort auf der Karte</span>
+            <div class="map-search">
+              <input type="search" placeholder="Adresse oder Ort suchen …" aria-label="Ort suchen" data-map-query>
+              <button class="button button-small button-secondary" type="button" data-map-find>Suchen</button>
+            </div>
+            <ul class="map-results" data-map-results hidden></ul>
+            <div class="map map-small" data-map-canvas></div>
+            <small class="hint">Tippe auf die Karte, um die Stelle zu setzen, oder gib die Koordinaten unten ein.</small>
+          </div>
+        <% } %>
         <label class="field<%= err ? ' has-error' : '' %><%= ['textarea', 'lines'].includes(f.type) ? ' field-wide' : '' %>" for="<%= id %>">
           <span><%= f.label %><%= f.required ? '' : '' %></span>
           <% if (f.type === 'textarea' || f.type === 'lines') { %>
@@ -62,7 +74,8 @@
           <% } else {
                const type = { date: 'date', time: 'time', number: 'number', url: 'url', money: 'text' }[f.type] || 'text'; %>
             <input id="<%= id %>" type="<%= type %>" name="<%= f.name %>" value="<%= v %>"
-              <%- f.type === 'money' ? 'inputmode="decimal"' : '' %>
+              <%- f.type === 'money' || f.type === 'coord' ? 'inputmode="decimal"' : '' %>
+              <%- f.type === 'tags' ? 'data-tags autocomplete="off"' : '' %>
               <%- f.max && f.type === 'text' ? `maxlength="${f.max}"` : '' %>
               <%- f.required ? 'required' : '' %>
               <%- f.placeholder ? `placeholder="${f.placeholder}"` : '' %>

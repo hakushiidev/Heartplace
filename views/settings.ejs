@@ -1,26 +1,14 @@
 <%- include('partials/head') %>
 <%- include('partials/topbar') %>
-<main class="page">
+<main id="main" class="page">
   <%- include('partials/flash') %>
   <h1>Einstellungen</h1>
   <p class="lead">Diese Einstellungen gelten nur für dich.</p>
 
   <section class="panel" aria-labelledby="appearance-title">
     <h2 id="appearance-title">Darstellung</h2>
-    <form method="post" action="/settings/appearance">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <fieldset class="choice-group">
-        <legend class="visually-hidden">Farbschema</legend>
-        <% const labels = { system: 'Wie Gerät', light: 'Hell', dark: 'Dunkel' }; %>
-        <% for (const t of themes) { %>
-          <label class="choice">
-            <input type="radio" name="theme" value="<%= t %>" <%= theme === t ? 'checked' : '' %>>
-            <span><%= labels[t] %></span>
-          </label>
-        <% } %>
-      </fieldset>
-      <button class="button button-secondary" type="submit">Darstellung speichern</button>
-    </form>
+    <p class="panel-text">Themes, Dark Mode, Schriften, Hintergründe und mehr findest du jetzt unter Design.</p>
+    <p><a class="button button-secondary button-small" href="/design">Zum Design →</a></p>
   </section>
 
   <section class="panel" aria-labelledby="password-title">

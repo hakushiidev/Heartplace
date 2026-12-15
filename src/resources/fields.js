@@ -7,7 +7,17 @@ const URL_RE = /^https?:\/\/[^\s]+$/i;
 
 /** Spalten in der Datenbank (ohne Mehrfachbilder, die liegen in attachments). */
 function columnFields(def) {
-  return def.fields.filter((f) => f.type !== 'images');
+  return def.fields.filter((f) => f.type !== 'images' && f.type !== 'tags');
+}
+
+/** "Urlaub, #Sommer, urlaub" → ['urlaub', 'sommer'] */
+function parseTags(str) {
+  const tags = [];
+  for (const raw of String(str || '').split(/[,\n]/)) {
+    const tag = raw.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase().slice(0, 30);
+    if (tag && !tags.includes(tag)) tags.push(tag);
+  }
+  return tags;
 }
 
 function optionsFor(field, ctx) {
@@ -93,6 +103,20 @@ function parseForm(def, body, ctx) {
       case 'bool':
         values[field.name] = raw === 'on' || raw === 'true' || raw === '1';
         break;
+      case 'tags': {
+        const tags = parseTags(str);
+        if (tags.length > 12) errors[field.name] = 'Höchstens 12 Tags.';
+        values[field.name] = tags.slice(0, 12);
+        break;
+      }
+      case 'coord': {
+        if (!str) { values[field.name] = null; break; }
+        const n = Number(str.replace(',', '.'));
+        const limit = field.limit || 180;
+        if (!Number.isFinite(n) || Math.abs(n) > limit) errors[field.name] = 'Bitte gib eine gültige Koordinate an.';
+        else values[field.name] = Math.round(n * 1e6) / 1e6;
+        break;
+      }
       case 'lines': {
         const lines = str.replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
         if (lines.length > (field.max || 100)) errors[field.name] = `Höchstens ${field.max} Zeilen.`;
@@ -122,6 +146,7 @@ function formValues(def, item) {
     const v = item?.[field.name];
     if (v === null || v === undefined) out[field.name] = '';
     else if (field.type === 'lines') out[field.name] = v.join('\n');
+    else if (field.type === 'tags') out[field.name] = v.join(', ');
     else if (field.type === 'time') out[field.name] = String(v).slice(0, 5);
     else if (field.type === 'money') out[field.name] = String(v).replace('.', ',');
     else out[field.name] = typeof v === 'boolean' ? v : String(v);
@@ -139,6 +164,8 @@ function display(field, value, ctx) {
   if (field.hideValue !== undefined && String(value) === field.hideValue) return '';
   switch (field.type) {
     case 'date': return time.formatDate(value);
+    case 'tags': return value.map((t) => `#${t}`).join(' ');
+    case 'coord': return String(value).replace('.', ',');
     case 'time': return time.formatTime(String(value));
     case 'money': return formatMoney(value);
     case 'number': return `${value}${field.suffix ? ` ${field.suffix}` : ''}`;
@@ -158,4 +185,4 @@ function splitQuantity(line) {
   return m ? { qty: m[1], name: m[2] } : { qty: '', name: line };
 }
 
-module.exports = { columnFields, display, formValues, formatMoney, optionsFor, parseForm, splitQuantity };
+module.exports = { columnFields, parseTags, display, formValues, formatMoney, optionsFor, parseForm, splitQuantity };

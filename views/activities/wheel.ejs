@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/wheel">← Entscheidungsrad</a></p>
+  <h1><%= wheel.title %></h1>
+
+  <% const n = wheel.options.length; const seg = 360 / n; const R = 140;
+     const pt = (deg) => { const r = (deg - 90) * Math.PI / 180; return [(150 + R * Math.cos(r)).toFixed(2), (150 + R * Math.sin(r)).toFixed(2)]; }; %>
+  <section class="wheel-stage" data-wheel data-count="<%= n %>" data-spin-url="/wheel/<%= wheel.id %>/spin">
+    <div class="wheel-pointer" aria-hidden="true"></div>
+    <svg class="wheel-svg" viewBox="0 0 300 300" role="img" aria-label="Glücksrad mit <%= n %> Optionen" data-wheel-disc>
+      <% wheel.options.forEach((o, i) => { const a = pt(i * seg); const b = pt((i + 1) * seg); const mid = i * seg + seg / 2; %>
+        <path class="wheel-seg wheel-seg-<%= i % 6 %>" d="M150 150 L<%= a[0] %> <%= a[1] %> A<%= R %> <%= R %> 0 <%= seg > 180 ? 1 : 0 %> 1 <%= b[0] %> <%= b[1] %> Z"/>
+        <text class="wheel-label" transform="rotate(<%= mid %> 150 150)" x="150" y="<%= n > 10 ? 40 : 46 %>" text-anchor="middle"><%= o.length > 16 ? o.slice(0, 15) + '…' : o %></text>
+      <% }) %>
+      <circle cx="150" cy="150" r="18" class="wheel-hub"/>
+    </svg>
+    <form method="post" action="/wheel/<%= wheel.id %>/spin" data-wheel-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="button button-big" type="submit">Drehen!</button>
+    </form>
+    <p class="wheel-result" data-wheel-result role="status"><%= wheel.last_result ? `Zuletzt: ${wheel.last_result}` : '' %></p>
+  </section>
+
+  <details class="panel" <%= editing ? 'open' : '' %>>
+    <summary class="panel-summary">Rad bearbeiten</summary>
+    <form method="post" action="/wheel/<%= wheel.id %>" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Name</span><input type="text" name="title" maxlength="80" required value="<%= wheel.title %>"></label>
+      <label class="field"><span>Optionen (eine pro Zeile)</span><textarea name="options" rows="8" required><%= wheel.options.join('\n') %></textarea></label>
+      <div class="form-actions">
+        <button class="button" type="submit">Speichern</button>
+      </div>
+    </form>
+    <form method="post" action="/wheel/<%= wheel.id %>/delete" class="danger-zone">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="button button-small button-danger" type="submit" data-confirm="Dieses Rad löschen?">Rad löschen</button>
+    </form>
+  </details>
+</main>
+<%- include('../partials/foot') %>

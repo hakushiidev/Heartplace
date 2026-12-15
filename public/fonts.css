@@ -1,0 +1,9 @@
+/* Schriften lokal ausgeliefert (aus @fontsource), keine externen Anfragen */
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 400; font-display: swap; src: url(/vendor/nunito/nunito-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 600; font-display: swap; src: url(/vendor/nunito/nunito-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 800; font-display: swap; src: url(/vendor/nunito/nunito-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 500; font-display: swap; src: url(/vendor/fraunces/fraunces-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 700; font-display: swap; src: url(/vendor/fraunces/fraunces-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Quicksand"; font-style: normal; font-weight: 500; font-display: swap; src: url(/vendor/quicksand/quicksand-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Quicksand"; font-style: normal; font-weight: 700; font-display: swap; src: url(/vendor/quicksand/quicksand-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Caveat"; font-style: normal; font-weight: 600; font-display: swap; src: url(/vendor/caveat/caveat-latin-600-normal.woff2) format("woff2"); }

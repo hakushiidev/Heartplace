@@ -1,0 +1,39 @@
+<% const n = note; %>
+<article class="note-card note-<%= n.color %><%= n.mine ? ' is-mine' : '' %><%= !n.mine && !n.read_at ? ' is-new' : '' %>">
+  <% if (n.sticker) { %><span class="note-sticker" aria-hidden="true"><%= n.sticker %></span><% } %>
+  <p class="note-body prose"><%= n.body %></p>
+  <% for (const m of (n.images || [])) { %>
+    <a class="note-image" href="/media/<%= m %>/1600" data-lightbox-single><img src="/media/<%= m %>/400" alt="Bild zur Nachricht" loading="lazy"></a>
+  <% } %>
+  <footer class="note-foot">
+    <span class="muted small">
+      <%= n.mine ? (n.visibility === 'private' ? 'Private Notiz' : 'Von dir') : `Von ${n.author_name}` %> · <%= formatDateTime(n.send_at) %>
+      <%= n.scheduled ? ' · geplant' : '' %><%= n.mine && n.visibility === 'shared' && n.read_at ? ' · gelesen' : '' %>
+    </span>
+    <span class="note-actions">
+      <% const back = locals.back || originalUrl; %>
+      <form method="post" action="/love-notes/<%= n.id %>/favorite">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+        <button class="fav<%= n.is_favorite ? ' is-on' : '' %>" type="submit" aria-pressed="<%= n.is_favorite %>" aria-label="Favorit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7a5.3 5.3 0 0 1 7.5-7.5L12 6.2l1-1a5.3 5.3 0 0 1 7.5 7.5Z"/></svg>
+        </button>
+      </form>
+      <% if (n.visibility === 'shared' || n.mine) { %>
+        <form method="post" action="/love-notes/<%= n.id %>/pin">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+          <button class="link-button small" type="submit"><%= n.pinned ? 'Vom Pinboard' : 'Anpinnen' %></button>
+        </form>
+      <% } %>
+      <form method="post" action="/love-notes/<%= n.id %>/archive">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+        <button class="link-button small" type="submit"><%= n.archived_at ? 'Wiederherstellen' : 'Archivieren' %></button>
+      </form>
+      <% if (n.mine) { %>
+        <form method="post" action="/love-notes/<%= n.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+          <button class="icon-button" type="submit" aria-label="Löschen" data-confirm="Diese Nachricht löschen?">×</button>
+        </form>
+      <% } %>
+    </span>
+  </footer>
+</article>

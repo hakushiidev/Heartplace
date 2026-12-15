@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Tagesfrage</h1>
+      <p class="lead">Jeden Tag eine neue Frage. Ihr antwortet unabhängig voneinander und deckt dann gemeinsam auf.</p>
+    </div>
+    <div class="page-actions">
+      <a class="button button-ghost" href="/questions/history">Vergangene Fragen</a>
+      <a class="button button-ghost" href="/questions/catalog">Fragenkatalog</a>
+    </div>
+  </div>
+
+  <% const q = state.question; %>
+  <section class="question-card" aria-labelledby="todays-question">
+    <p class="eyebrow"><%= time.formatDate(today, { weekday: true }) %> · <%= categoryLabel(q.category) %></p>
+    <h2 id="todays-question" class="question-big"><%= q.question %></h2>
+
+    <div class="reveal-grid<%= state.revealed ? ' is-revealed' : '' %>">
+      <div class="reveal-card reveal-mine">
+        <p class="reveal-who">Deine Antwort</p>
+        <% if (state.mine && !locals.editing) { %>
+          <p class="prose"><%= state.mine.answer %></p>
+        <% } else { %>
+          <form method="post" action="/questions/answer" class="stack-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label class="visually-hidden" for="answer">Deine Antwort</label>
+            <textarea id="answer" name="answer" rows="4" maxlength="<%= maxAnswer %>" placeholder="Schreib, was dir in den Sinn kommt …" required></textarea>
+            <button class="button" type="submit">Antwort speichern</button>
+          </form>
+        <% } %>
+        <% if (state.mine && !state.revealed) { %>
+          <details class="add-box"><summary>Antwort ändern</summary>
+            <form method="post" action="/questions/answer" class="stack-form">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="visually-hidden" for="answer-edit">Antwort</label>
+              <textarea id="answer-edit" name="answer" rows="3" maxlength="<%= maxAnswer %>"><%= state.mine.answer %></textarea>
+              <button class="button button-small" type="submit">Speichern</button>
+            </form>
+          </details>
+        <% } %>
+      </div>
+      <div class="reveal-card reveal-theirs">
+        <p class="reveal-who"><%= partner ? partner.display_name : 'Partner' %></p>
+        <% if (state.theirs) { %>
+          <p class="prose"><%= state.theirs.answer %></p>
+        <% } else if (state.partnerAnswered) { %>
+          <div class="sealed" aria-label="Antwort verborgen"><span>💌</span><p>Hat geantwortet – noch verborgen.</p></div>
+        <% } else { %>
+          <div class="sealed sealed-empty"><span>⏳</span><p>Noch keine Antwort.</p></div>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (state.bothAnswered && !state.revealed) { %>
+      <form method="post" action="/questions/reveal" class="reveal-action">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-big" type="submit">✨ Gemeinsam aufdecken</button>
+        <p class="muted small">Ihr habt beide geantwortet. Wer zuerst drückt, deckt für euch beide auf.</p>
+      </form>
+    <% } else if (state.revealed) { %>
+      <p class="muted small center">Aufgedeckt <%= formatDateTime(q.revealed_at) %> ♥</p>
+    <% } %>
+  </section>
+
+  <% if (!state.mine && !state.partnerAnswered) { %>
+    <section class="panel">
+      <h2>Lieber eine andere Frage?</h2>
+      <p class="panel-text">Solange noch niemand geantwortet hat, könnt ihr die heutige Frage tauschen.</p>
+      <form method="post" action="/questions/shuffle" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label><span class="visually-hidden">Kategorie</span>
+          <select name="category">
+            <option value="">Beliebige Kategorie</option>
+            <% for (const c of categories) { %><option value="<%= c.value %>"><%= c.label %></option><% } %>
+          </select>
+        </label>
+        <button class="button button-secondary button-small" type="submit">Neue Frage</button>
+      </form>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

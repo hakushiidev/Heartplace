@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Entscheidungsrad</h1>
+  <p class="lead">Wenn ihr euch nicht einigen könnt: Dreht am Rad.</p>
+
+  <% if (wheels.length) { %>
+    <ul class="round-list">
+      <% for (const w of wheels) { %>
+        <li><a class="round-card" href="/wheel/<%= w.id %>">
+          <span class="round-icon"><%- icon('wheel') %></span>
+          <span class="round-body"><strong><%= w.title %></strong><span class="muted small"><%= w.options.length %> Optionen<%= w.last_result ? ` · zuletzt: ${w.last_result}` : '' %></span></span>
+        </a></li>
+      <% } %>
+    </ul>
+  <% } %>
+
+  <section class="panel panel-accent">
+    <h2>Neues Rad aus einer Vorlage</h2>
+    <div class="preset-row">
+      <% for (const p of [...presets, { key: 'dates', title: 'Date-Ideen aus dem Planer' }]) { %>
+        <form method="post" action="/wheel">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="preset" value="<%= p.key %>">
+          <button class="preset" type="submit"><%= p.title %></button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Eigenes Rad</h2>
+    <form method="post" action="/wheel" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Name</span><input type="text" name="title" maxlength="80" required placeholder="Wer kocht heute?"></label>
+      <label class="field"><span>Optionen (eine pro Zeile, 2 bis 16)</span><textarea name="options" rows="6" required></textarea></label>
+      <button class="button button-secondary" type="submit">Rad erstellen</button>
+    </form>
+  </section>
+</main>
+<%- include('../partials/foot') %>

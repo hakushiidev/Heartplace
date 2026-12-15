@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Date-Generator</h1>
+  <p class="lead">Keine Idee für euer nächstes Date? Lasst euch überraschen.</p>
+
+  <div class="chips" role="navigation" aria-label="Kategorien">
+    <a class="chip" href="/date-generator?shuffle=1" <%- !category ? 'aria-current="true"' : '' %>>🎲 Alle</a>
+    <% for (const c of categories) { %>
+      <a class="chip" href="/date-generator?category=<%= c.value %>&amp;shuffle=1" <%- category === c.value ? 'aria-current="true"' : '' %>><%= c.emoji %> <%= c.label %></a>
+    <% } %>
+  </div>
+
+  <% const cat = categories.find((c) => c.value === idea.category); %>
+  <section class="idea-card" aria-live="polite">
+    <span class="idea-emoji" aria-hidden="true"><%= cat.emoji %></span>
+    <p class="eyebrow"><%= cat.label %></p>
+    <h2 class="idea-title"><%= idea.title %></h2>
+    <p class="idea-text"><%= idea.description %></p>
+    <div class="idea-actions">
+      <a class="button button-secondary" href="/date-generator?<%= category ? `category=${category}&` : '' %>i=<%= idea.index %>&amp;shuffle=1">🎲 Neue Idee</a>
+      <form method="post" action="/date-generator/save">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="i" value="<%= idea.index %>"><input type="hidden" name="category" value="<%= category %>">
+        <button class="button button-secondary" type="submit">Merken</button>
+      </form>
+      <form method="post" action="/date-generator/save">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="i" value="<%= idea.index %>"><input type="hidden" name="plan" value="1">
+        <button class="button" type="submit">In den Planer</button>
+      </form>
+    </div>
+  </section>
+
+  <details class="panel">
+    <summary class="panel-summary">Alle <%= list.length %> Ideen<%= category ? ` in „${categories.find((c) => c.value === category).label}“` : '' %> ansehen</summary>
+    <ul class="idea-list">
+      <% for (const x of list) { %>
+        <li><a href="/date-generator?<%= category ? `category=${category}&` : '' %>i=<%= x.index %>"><strong><%= x.title %></strong> <span class="muted small"><%= x.description %></span></a></li>
+      <% } %>
+    </ul>
+  </details>
+</main>
+<%- include('../partials/foot') %>

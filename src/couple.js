@@ -16,7 +16,7 @@ function requireCouple(pool) {
     try {
       if (!req.couple) {
         const { rows } = await pool.query(
-          'SELECT id, together_since, created_at FROM couples WHERE id = $1',
+          'SELECT * FROM couples WHERE id = $1',
           [req.user.couple_id],
         );
         req.couple = rows[0];

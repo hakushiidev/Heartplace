@@ -1,5 +1,6 @@
 <form method="post" action="/love-notes" class="stack-form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="back" value="/">
   <label class="visually-hidden" for="love-note">Nachricht an <%= partner ? partner.display_name : 'deinen Partner' %></label>
   <textarea id="love-note" name="body" rows="2" maxlength="500" placeholder="Schreib <%= partner ? partner.display_name : '' %> etwas Liebes …" required></textarea>
   <button class="button button-small" type="submit">Senden ♥</button>
@@ -8,11 +9,12 @@
   <ul class="love-notes">
     <% for (const n of d.notes) { const mine = String(n.author_id) === String(user.id); %>
       <li class="love-note<%= mine ? ' is-mine' : '' %><%= !mine && !n.read_at ? ' is-new' : '' %>">
-        <p class="prose"><%= n.body %></p>
+        <p class="prose"><% if (n.sticker) { %><span class="note-sticker" aria-hidden="true"><%= n.sticker %></span> <% } %><%= n.body %></p>
         <span class="muted small"><%= mine ? 'Du' : n.author_name %> · <%= formatDateTime(n.created_at) %><%= !mine && !n.read_at ? ' · neu' : '' %><%= mine && n.read_at ? ' · gelesen' : '' %></span>
         <% if (mine) { %>
           <form method="post" action="/love-notes/<%= n.id %>/delete">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="back" value="/">
             <button class="icon-button" type="submit" aria-label="Nachricht löschen">×</button>
           </form>
         <% } %>
@@ -20,3 +22,4 @@
     <% } %>
   </ul>
 <% } %>
+<p class="small"><a href="/love-notes">Alle Love Notes →</a></p>

@@ -1,0 +1,50 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <%- include('../partials/page-head', { heading: def.title, lead: def.description, actions: [{ href: `${def.path}/new`, label: def.newLabel }] }) %>
+
+  <form class="filterbar" method="get" action="<%= def.path %>">
+    <label>
+      <span class="visually-hidden">Art</span>
+      <select name="kind">
+        <option value="">Art: alle</option>
+        <% for (const o of def.fields.find((f) => f.name === 'kind').options) { %>
+          <option value="<%= o.value %>" <%= filters.kind === o.value ? 'selected' : '' %>><%= o.label %></option>
+        <% } %>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="favorite" value="1" <%= filters.favorite ? 'checked' : '' %>><span>Nur Favoriten</span></label>
+    <button class="button button-small button-secondary" type="submit">Filtern</button>
+    <% if (Object.keys(filters).length) { %><a class="quiet-link" href="<%= def.path %>">Zurücksetzen</a><% } %>
+  </form>
+
+  <% if (!items.length) { %>
+    <div class="empty">
+      <p><%= Object.keys(filters).length ? 'Nichts gefunden.' : def.emptyText %></p>
+      <a class="button" href="<%= def.path %>/new"><%= def.newLabel %></a>
+    </div>
+  <% } else { %>
+    <ol class="milestone-path">
+      <% for (const item of items) { const thumb = (attachments.get(String(item.id)) || [])[0];
+           const kind = def.fields.find((f) => f.name === 'kind').options.find((o) => o.value === item.kind); %>
+        <li class="milestone<%= item.is_favorite ? ' is-favorite' : '' %>">
+          <span class="milestone-dot" aria-hidden="true"></span>
+          <a class="milestone-card" href="<%= def.path %>/<%= item.id %>">
+            <% if (thumb) { %><img src="/media/<%= thumb %>/400" alt="" loading="lazy"><% } %>
+            <span class="milestone-body">
+              <span class="milestone-date"><%= formatDate(item.happened_on) %></span>
+              <strong class="milestone-title"><%= item.title %></strong>
+              <% if (kind) { %><span class="badge"><%= kind.label %></span><% } %>
+              <% if (item.description) { %><span class="milestone-text"><%= item.description.slice(0, 160) %><%= item.description.length > 160 ? '…' : '' %></span><% } %>
+            </span>
+          </a>
+        </li>
+      <% } %>
+    </ol>
+  <% } %>
+  <% if (archivedCount) { %>
+    <p class="list-foot"><a class="quiet-link" href="/archive?area=<%= def.key %>">Archiv: <%= archivedCount %> →</a></p>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Unsere Karte</h1>
+      <p class="lead">Alle Orte, die euch etwas bedeuten. Nur was ihr selbst eintragt – kein Standort-Tracking.</p>
+    </div>
+    <div class="page-actions"><a class="button button-ghost" href="/places">Als Liste</a><a class="button" href="/places/new">Ort hinzufügen</a></div>
+  </div>
+
+  <form class="filterbar" method="get" action="/map">
+    <label><span class="visually-hidden">Kategorie</span>
+      <select name="category">
+        <option value="">Kategorie: alle</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="favorite" value="1" <%= favorite ? 'checked' : '' %>><span>Nur Favoriten</span></label>
+    <button class="button button-small button-secondary" type="submit">Filtern</button>
+  </form>
+
+  <div class="map map-large" data-map data-points="<%= JSON.stringify(points) %>" <% if (focus) { %>data-focus="<%= focus %>"<% } %>></div>
+  <% if (places.length && !points.length) { %><p class="muted small">Eure Orte haben noch keine Koordinaten. Öffne einen Ort und setze ihn auf der Karte.</p><% } %>
+
+  <% if (!places.length) { %>
+    <div class="empty"><p>Noch keine Orte. Wo hattet ihr euer erstes Date?</p><a class="button" href="/places/new">Ersten Ort hinzufügen</a></div>
+  <% } else { %>
+    <ul class="place-list">
+      <% for (const p of places) { %>
+        <li><a class="place-card" href="/places/<%= p.id %>" data-place="<%= p.id %>">
+          <% if (p.media_id) { %><img src="/media/<%= p.media_id %>/400" alt="" loading="lazy"><% } else { %><span class="place-pin"><%- icon('pin') %></span><% } %>
+          <span class="round-body"><strong><%= p.title %><%= p.is_favorite ? ' ♥' : '' %></strong>
+            <span class="muted small"><%= [label(p.category), p.visited_on ? formatDate(p.visited_on) : '', p.latitude === null ? 'ohne Kartenpunkt' : ''].filter(Boolean).join(' · ') %></span></span>
+        </a></li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

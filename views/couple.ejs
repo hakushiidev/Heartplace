@@ -1,19 +1,78 @@
 <%- include('partials/head') %>
 <%- include('partials/topbar') %>
-<main class="page">
+<main id="main" class="page">
   <%- include('partials/flash') %>
-  <h1>Unser Paar</h1>
-  <p class="lead"><%= user.display_name %> &amp; <%= partner.display_name %> · verbunden seit <%= formatDate(partner.connected_at) %></p>
-  <section class="panel" aria-labelledby="since-title">
-    <h2 id="since-title">Zusammen seit</h2>
-    <p class="panel-text">Euer Jahrestag. Er wird für den Zähler, den Countdown und den Kalender verwendet und gilt für euch beide.</p>
-    <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
-    <form method="post" action="/couple">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label class="field"><span>Datum</span><input type="date" name="together_since" value="<%= togetherSince %>" max="<%= today %>"></label>
-      <button class="button button-secondary" type="submit">Speichern</button>
-    </form>
+  <section class="profile-hero couple-hero">
+    <div class="profile-banner banner-<%= design.banner %>"<% if (c.banner_media_id) { %> style="background-image: url(/media/<%= c.banner_media_id %>/1600)"<% } %>></div>
+    <div class="profile-hero-body">
+      <div class="couple-avatars">
+        <% if (c.avatar_media_id) { %>
+          <img class="avatar avatar-lg couple-photo" src="/media/<%= c.avatar_media_id %>/256" alt="Euer Paarbild">
+        <% } else { %>
+          <%- include('partials/avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-lg' }) %>
+          <% if (partner) { %><%- include('partials/avatar', { name: partner.display_name, mediaId: partner.avatar_media_id, variant: 'avatar-lg' }) %><% } %>
+        <% } %>
+      </div>
+      <h1><%= c.name || `${user.display_name} & ${partner ? partner.display_name : ''}` %></h1>
+      <p class="profile-sub">
+        <% if (c.together_since) { %>Zusammen seit <%= formatDate(c.together_since) %><%= days !== null ? ` · ${days.toLocaleString('de-DE')} Tage` : '' %><% } else { %>Verbunden seit <%= formatDate(partner ? partner.connected_at : c.created_at) %><% } %>
+      </p>
+      <% if (nick.mine || nick.partner) { %>
+        <p class="nicknames">
+          <% if (nick.mine) { %><span class="tag">„<%= nick.mine %>“ – <%= user.display_name %></span><% } %>
+          <% if (nick.partner && partner) { %><span class="tag">„<%= nick.partner %>“ – <%= partner.display_name %></span><% } %>
+        </p>
+      <% } %>
+      <% if (c.description) { %><p class="prose profile-bio"><%= c.description %></p><% } %>
+      <% if (c.song_title) { %>
+        <p class="couple-song"><%- icon('music') %> Unser Song: <% if (c.song_url) { %><a href="<%= c.song_url %>" target="_blank" rel="noopener noreferrer"><%= c.song_title %> ↗</a><% } else { %><strong><%= c.song_title %></strong><% } %></p>
+      <% } %>
+      <div class="profile-actions">
+        <a class="button button-secondary button-small" href="/couple?edit=1#edit">Bearbeiten</a>
+        <% if (partner) { %><a class="button button-ghost button-small" href="/profile/partner">Profil von <%= partner.display_name %></a><% } %>
+      </div>
+    </div>
   </section>
+
+  <% if (editing || error) { %>
+    <section class="panel" id="edit" aria-labelledby="edit-title">
+      <h2 id="edit-title">Paarprofil bearbeiten</h2>
+      <p class="panel-text">Das Paarprofil gehört euch beiden – ihr könnt es beide ändern.</p>
+      <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
+      <form method="post" action="/couple" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Paarname</span><input type="text" name="name" maxlength="80" value="<%= c.name || '' %>" placeholder="z. B. Mia & Ben"></label>
+        <label class="field"><span>Zusammen seit</span><input type="date" name="together_since" value="<%= c.together_since || '' %>" max="<%= today %>"></label>
+        <label class="field field-wide"><span>Beschreibung</span><textarea name="description" rows="3" maxlength="1000"><%= c.description %></textarea></label>
+        <label class="field"><span>Unser Song</span><input type="text" name="song_title" maxlength="160" value="<%= c.song_title || '' %>" placeholder="Titel – Künstler:in"></label>
+        <label class="field"><span>Link zum Song</span><input type="url" name="song_url" value="<%= c.song_url || '' %>" placeholder="https://…"></label>
+        <label class="field"><span>Spitzname für dich</span><input type="text" name="nick_mine" maxlength="40" value="<%= nick.mine %>"></label>
+        <% if (partner) { %><label class="field"><span>Spitzname für <%= partner.display_name %></span><input type="text" name="nick_partner" maxlength="40" value="<%= nick.partner %>"></label><% } %>
+        <div class="form-actions field-wide"><button class="button" type="submit">Speichern</button><a class="button button-secondary" href="/couple">Abbrechen</a></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="images-title">
+      <h2 id="images-title">Bilder</h2>
+      <div class="split-even">
+        <% for (const [kind, label, has] of [['avatar', 'Gemeinsames Profilbild', c.avatar_media_id], ['banner', 'Banner', c.banner_media_id]]) { %>
+          <div>
+            <h3 class="small-heading"><%= label %></h3>
+            <form method="post" action="/couple/image" enctype="multipart/form-data" class="upload-form">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="kind" value="<%= kind %>">
+              <label class="file-button"><input type="file" name="image" accept="image/*" required data-autosubmit><span>Bild auswählen</span></label>
+              <noscript><button class="button button-small" type="submit">Hochladen</button></noscript>
+            </form>
+            <% if (has) { %>
+              <form method="post" action="/couple/image/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="kind" value="<%= kind %>"><button class="link-button" type="submit">Entfernen</button></form>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+  <% } %>
+
   <section class="panel" aria-labelledby="disconnect-title">
     <h2 id="disconnect-title">Verbindung</h2>
     <p class="panel-text">Wenn ihr die Verbindung trennt, bleiben alle Inhalte erhalten. Verbindet ihr euch wieder, ist alles wieder da.</p>

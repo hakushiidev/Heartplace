@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <h1>Suche</h1>
+  <form class="search-big" method="get" action="/search" role="search">
+    <label class="visually-hidden" for="q">Suchbegriff</label>
+    <input id="q" type="search" name="q" value="<%= q %>" placeholder="Erinnerungen, Orte, Rezepte, #tags …" autofocus>
+    <button class="button" type="submit"><%- icon('search') %> Suchen</button>
+  </form>
+  <% if (tags.length) { %>
+    <p class="tags">
+      <% for (const t of tags) { %><a class="tag" href="/search?q=%23<%= encodeURIComponent(t.tag) %>">#<%= t.tag %> <span class="muted">(<%= t.n %>)</span></a><% } %>
+    </p>
+  <% } %>
+  <% if (q && q.length < 2) { %><p class="muted">Bitte mindestens zwei Zeichen eingeben.</p><% } %>
+  <% if (q.length >= 2) { %>
+    <p class="muted"><%= total ? `${total} Treffer für „${q}“` : `Nichts gefunden für „${q}“.` %></p>
+    <% for (const g of groups) { %>
+      <section class="search-group">
+        <h2><%= g.label %></h2>
+        <ul class="search-results">
+          <% for (const it of g.items) { %>
+            <li><a href="<%= it.url %>"><% if (it.img) { %><img src="/media/<%= it.img %>/400" alt="" loading="lazy"><% } %><span><%= it.title || 'Ohne Titel' %></span><% if (it.archived) { %><span class="badge">Archiv</span><% } %></a></li>
+          <% } %>
+        </ul>
+      </section>
+    <% } %>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

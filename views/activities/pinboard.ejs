@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/love-notes">← Love Notes</a></p>
+  <h1>Unser Pinboard</h1>
+  <p class="lead">Die Nachrichten, die ihr euch angepinnt habt – für euch beide sichtbar.</p>
+  <% if (!notes.length) { %>
+    <div class="empty"><p>Noch nichts angepinnt. Bei jeder Love Note findest du „Anpinnen“.</p></div>
+  <% } else { %>
+    <div class="pinboard">
+      <% notes.forEach((note, i) => { %>
+        <div class="pin" style="--tilt: <%= [-3, 2, -1, 3, -2, 1][i % 6] %>deg"><%- include('note-card', { note, back: '/love-notes/pinboard' }) %></div>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide">
+  <%- include('../partials/flash') %>
+  <h1>Unsere Statistik</h1>
+  <p class="lead">Eure gemeinsame Zeit in Zahlen – einfach zum Staunen, ohne Wertung und ohne Wettbewerb.</p>
+
+  <section class="stat-hero">
+    <span class="stat-hero-num"><%= days.toLocaleString('de-DE') %></span>
+    <span class="stat-hero-label">Tage zusammen<%= exact ? ` · seit ${formatDate(since)}` : '' %></span>
+  </section>
+
+  <% const tiles = [
+       ['camera', s.memories, 'Erinnerungen', '/memories/cards'],
+       ['image', s.photos, 'Fotos', '/photos'],
+       ['album', s.albums, 'Fotoalben', '/albums'],
+       ['heart', s.dates_done, 'Erlebte Dates', '/dates?view=archive'],
+       ['pin', s.places, 'Gespeicherte Orte', '/map'],
+       ['flag', s.milestones, 'Meilensteine', '/milestones'],
+       ['chat', s.questions_both, 'Gemeinsam beantwortete Tagesfragen', '/questions/history'],
+       ['plane', s.trips, 'Reisen', '/trips'],
+       ['mail', s.love_notes, 'Love Notes', '/love-notes'],
+       ['music', s.songs, 'Songs', '/music'],
+       ['quiz', s.quiz_rounds, 'Gemeinsame Quizrunden', '/quiz'],
+       ['capsule', s.capsules, 'Zeitkapseln', '/capsules'],
+     ]; %>
+  <ul class="stat-grid">
+    <% for (const [ic, n, label, href] of tiles) { %>
+      <li><a class="stat-tile" href="<%= href %>"><span class="stat-icon"><%- icon(ic) %></span><span class="stat-num"><%= n.toLocaleString('de-DE') %></span><span class="stat-label"><%= label %></span></a></li>
+    <% } %>
+  </ul>
+
+  <div class="split-even">
+    <section class="panel">
+      <h2>Bucket List</h2>
+      <% const pct = s.bucket_total ? Math.round(s.bucket_done / s.bucket_total * 100) : 0; %>
+      <div class="progress-card">
+        <div class="progress-text"><strong><%= s.bucket_done %> von <%= s.bucket_total %></strong> erlebt</div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= pct %>" aria-label="Bucket-List-Fortschritt"><span style="width: <%= pct %>%"></span></div>
+        <div class="progress-pct"><%= pct %> %</div>
+      </div>
+      <p class="muted small"><%= s.dates_planned %> Dates geplant · <%= s.questions_mine %> Tagesfragen von dir beantwortet</p>
+    </section>
+    <section class="panel">
+      <h2>Erinnerungen und Fotos pro Jahr</h2>
+      <% if (!years.length) { %><p class="muted">Noch keine Erinnerungen oder Fotos.</p><% } else { const max = Math.max(...years.map((y) => y.memories + y.photos)); %>
+        <ul class="year-bars">
+          <% for (const y of years) { %>
+            <li>
+              <span class="year-label"><%= y.y %></span>
+              <span class="year-bar" aria-hidden="true">
+                <span class="bar-photos" style="width: <%= (y.photos / max * 100).toFixed(1) %>%"></span><span class="bar-memories" style="width: <%= (y.memories / max * 100).toFixed(1) %>%"></span>
+              </span>
+              <span class="year-num small"><%= y.photos %> Fotos · <%= y.memories %> Momente</span>
+            </li>
+          <% } %>
+        </ul>
+        <p class="legend small"><span class="legend-dot bar-photos"></span> Fotos <span class="legend-dot bar-memories"></span> Momente</p>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/foot') %>

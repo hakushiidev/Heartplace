@@ -2,7 +2,7 @@
 
 const time = require('./time');
 const { calendarItems, nextOccurrence } = require('./calendar');
-const { MOODS, questionFor, quoteFor } = require('./dashboard-content');
+const { MOODS, quoteFor } = require('./dashboard-content');
 
 const SIZES = ['s', 'm', 'l'];
 const SIZE_LABELS = { s: 'Klein', m: 'Mittel', l: 'Breit' };
@@ -85,14 +85,10 @@ const WIDGETS = {
     description: 'Jeden Tag eine Frage für euch beide.',
     size: 'm',
     async load(ctx) {
-      const { rows } = await ctx.pool.query(
-        'SELECT user_id, answer FROM daily_answers WHERE couple_id = $1 AND day = $2',
-        [ctx.couple.id, ctx.today],
-      );
-      const mine = rows.find((r) => String(r.user_id) === String(ctx.user.id)) || null;
-      const theirs = rows.find((r) => String(r.user_id) !== String(ctx.user.id)) || null;
-      // Die Antwort des Partners erst zeigen, wenn man selbst geantwortet hat
-      return { question: questionFor(ctx.today), mine, theirs: mine ? theirs : null, partnerAnswered: !!theirs };
+      // erst hier laden, um einen Kreisbezug zu vermeiden
+      const { dayState } = require('./routes/questions');
+      const state = await dayState(ctx.pool, ctx.couple.id, ctx.user.id, ctx.today);
+      return { ...state, question: state.question.question };
     },
   },
   mood: {
@@ -101,7 +97,13 @@ const WIDGETS = {
     size: 's',
     async load(ctx) {
       const ids = [ctx.user.id, ctx.partner?.id].filter(Boolean);
-      const { rows } = await ctx.pool.query('SELECT user_id, mood, note, updated_at FROM moods WHERE user_id = ANY($1::bigint[])', [ids]);
+      // Neuester Eintrag je Person; vom Partner nur geteilte
+      const { rows } = await ctx.pool.query(
+        `SELECT DISTINCT ON (user_id) user_id, mood, note, created_at AS updated_at FROM mood_entries
+          WHERE couple_id = $1 AND user_id = ANY($2::bigint[]) AND (user_id = $3 OR visibility = 'shared')
+          ORDER BY user_id, created_at DESC`,
+        [ctx.couple.id, ids, ctx.user.id],
+      );
       const find = (id) => {
         const row = rows.find((r) => String(r.user_id) === String(id));
         return row ? { ...row, info: MOODS.find((m) => m.value === row.mood) } : null;
@@ -129,7 +131,7 @@ const WIDGETS = {
       const { rows } = await ctx.pool.query(
         `SELECT m.id, m.title, m.happened_on, m.location,
                 (SELECT a.media_id FROM attachments a WHERE a.resource = 'memories' AND a.item_id = m.id ORDER BY a.position, a.id LIMIT 1) AS media_id
-           FROM memories m WHERE ${VISIBLE('m')} ORDER BY m.happened_on DESC, m.id DESC LIMIT $3`,
+           FROM memories m WHERE ${VISIBLE('m')} AND m.archived_at IS NULL ORDER BY m.happened_on DESC, m.id DESC LIMIT $3`,
         [ctx.couple.id, ctx.user.id, count],
       );
       return { items: rows };
@@ -141,17 +143,21 @@ const WIDGETS = {
     size: 'm',
     async load(ctx) {
       const { rows } = await ctx.pool.query(
-        `SELECT n.id, n.body, n.author_id, n.read_at, n.created_at, u.display_name AS author_name
+        `SELECT n.id, n.body, n.author_id, n.read_at, n.send_at AS created_at, n.sticker, n.color, u.display_name AS author_name
            FROM love_notes n JOIN users u ON u.id = n.author_id
-          WHERE n.couple_id = $1 ORDER BY n.created_at DESC LIMIT 5`,
-        [ctx.couple.id],
+           LEFT JOIN love_note_flags f ON f.note_id = n.id AND f.user_id = $2
+          WHERE n.couple_id = $1 AND f.archived_at IS NULL
+            AND (n.author_id = $2 OR (n.visibility = 'shared' AND n.send_at <= now()))
+          ORDER BY n.send_at DESC LIMIT 5`,
+        [ctx.couple.id, ctx.user.id],
       );
       return { notes: rows };
     },
     // Nach dem Anzeigen als gelesen markieren
     async after(ctx) {
       await ctx.pool.query(
-        'UPDATE love_notes SET read_at = now() WHERE couple_id = $1 AND author_id <> $2 AND read_at IS NULL',
+        `UPDATE love_notes SET read_at = now()
+          WHERE couple_id = $1 AND author_id <> $2 AND read_at IS NULL AND visibility = 'shared' AND send_at <= now()`,
         [ctx.couple.id, ctx.user.id],
       );
     },
@@ -183,7 +189,7 @@ const WIDGETS = {
            (SELECT count(*) FROM date_ideas d WHERE ${VISIBLE('d')} AND d.status = 'done')::int AS dates,
            (SELECT count(*) FROM bucket_items b WHERE ${VISIBLE('b')} AND b.status = 'done')::int AS bucket,
            (SELECT count(*) FROM trips t WHERE ${VISIBLE('t')})::int AS trips,
-           (SELECT count(*) FROM love_notes n WHERE n.couple_id = $1)::int AS notes`,
+           (SELECT count(*) FROM love_notes n WHERE n.couple_id = $1 AND n.visibility = 'shared' AND n.send_at <= now())::int AS notes`,
         [ctx.couple.id, ctx.user.id],
       );
       return { ...rows[0], days: time.diffDays(sinceDate(ctx), ctx.today) };

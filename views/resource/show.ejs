@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <%- include('../partials/topbar') %>
-<main class="page">
+<main id="main" class="page">
   <%- include('../partials/flash') %>
   <p class="backlink"><a href="<%= def.path %>">← <%= def.title %></a></p>
 
@@ -8,6 +8,15 @@
      const imgField = def.fields.find((f) => f.type === 'image');
      const done = def.status && item[def.status.field] === def.status.done; %>
 
+  <% if (item.archived_at) { %>
+    <div class="notice notice-info archived-note">
+      <span>Archiviert am <%= formatDate(item.archived_at) %>. In Listen taucht dieser Eintrag nicht mehr auf.</span>
+      <form method="post" action="<%= def.path %>/<%= item.id %>/archive">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small" type="submit">Wiederherstellen</button>
+      </form>
+    </div>
+  <% } %>
   <article class="detail">
     <header class="detail-head">
       <div>
@@ -38,11 +47,15 @@
       </div>
     </header>
 
+    <% const tagList = def.fields.some((f) => f.type === 'tags') ? (item.tags || []) : []; %>
+    <% if (tagList.length) { %>
+      <p class="tags"><% for (const t of tagList) { %><a class="tag" href="<%= def.path %>?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% } %></p>
+    <% } %>
     <% if (imgField && item[imgField.name]) { %>
       <figure class="detail-image"><img src="/media/<%= item[imgField.name] %>/1600" alt=""></figure>
     <% } %>
 
-    <% const facts = def.fields.filter((f) => !['title', 'textarea', 'lines', 'image', 'images', 'bool'].includes(f.name) && !['textarea', 'lines', 'image', 'images', 'bool'].includes(f.type) && !f.badge && !f.statusField && f.name !== 'title'); %>
+    <% const facts = def.fields.filter((f) => !['title', 'textarea', 'lines', 'image', 'images', 'bool'].includes(f.name) && !['textarea', 'lines', 'image', 'images', 'bool', 'tags', 'coord'].includes(f.type) && !f.badge && !f.statusField && f.name !== 'title'); %>
     <% const shown = facts.map((f) => ({ f, v: fieldsHelper.display(f, item[f.name], ctx) })).filter((x) => x.v); %>
     <% if (shown.length) { %>
       <dl class="facts">
@@ -128,6 +141,12 @@
           <form method="post" action="<%= def.path %>/<%= item.id %>/reveal">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="button button-small" type="submit">Überraschung freigeben</button>
+          </form>
+        <% } %>
+        <% if (!item.archived_at) { %>
+          <form method="post" action="<%= def.path %>/<%= item.id %>/archive">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="button button-small button-secondary" type="submit">Archivieren</button>
           </form>
         <% } %>
         <form method="post" action="<%= def.path %>/<%= item.id %>/delete">

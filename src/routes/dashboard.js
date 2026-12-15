@@ -4,7 +4,6 @@ const express = require('express');
 const { requireAuth } = require('../middleware');
 const { requireCouple } = require('../couple');
 const time = require('../time');
-const { MOODS } = require('../dashboard-content');
 const { SIZES, SIZE_LABELS, WIDGETS, defaultLayout, loadLayout, saveLayout } = require('../dashboard');
 
 function dashboardRouter(pool) {
@@ -64,7 +63,7 @@ function dashboardRouter(pool) {
     }
   });
 
-  router.use(['/dashboard', '/love-notes', '/mood', '/daily-question', '/couple'], requireAuth, couple);
+  router.use(['/dashboard'], requireAuth, couple);
 
   // ---------- Anordnung ----------
   async function update(req, res, change) {
@@ -156,87 +155,6 @@ function dashboardRouter(pool) {
   });
 
   // ---------- Inhalte der Widgets ----------
-  router.post('/love-notes', async (req, res, next) => {
-    try {
-      const body = String(req.body.body || '').trim().replace(/\r\n/g, '\n');
-      if (!body) req.flash('error', 'Die Nachricht ist leer.');
-      else if (body.length > 500) req.flash('error', 'Höchstens 500 Zeichen.');
-      else {
-        await pool.query('INSERT INTO love_notes (couple_id, author_id, body) VALUES ($1, $2, $3)', [req.couple.id, req.user.id, body]);
-        req.flash('success', 'Nachricht gesendet ♥');
-      }
-      res.redirect('/#w-love_notes');
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/love-notes/:id/delete', async (req, res, next) => {
-    try {
-      if (/^\d+$/.test(req.params.id)) {
-        await pool.query('DELETE FROM love_notes WHERE id = $1 AND couple_id = $2 AND author_id = $3', [req.params.id, req.couple.id, req.user.id]);
-      }
-      res.redirect('/#w-love_notes');
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/mood', async (req, res, next) => {
-    try {
-      const mood = MOODS.find((m) => m.value === req.body.mood);
-      if (!mood) return res.redirect('/#w-mood');
-      const note = String(req.body.note || '').trim().slice(0, 140);
-      await pool.query(
-        `INSERT INTO moods (user_id, mood, note, updated_at) VALUES ($1, $2, $3, now())
-         ON CONFLICT (user_id) DO UPDATE SET mood = EXCLUDED.mood, note = EXCLUDED.note, updated_at = now()`,
-        [req.user.id, mood.value, note],
-      );
-      res.redirect('/#w-mood');
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/daily-question', async (req, res, next) => {
-    try {
-      const answer = String(req.body.answer || '').trim().replace(/\r\n/g, '\n');
-      if (!answer) req.flash('error', 'Schreib eine Antwort.');
-      else if (answer.length > 1000) req.flash('error', 'Höchstens 1000 Zeichen.');
-      else {
-        await pool.query(
-          `INSERT INTO daily_answers (couple_id, day, user_id, answer) VALUES ($1, $2, $3, $4)
-           ON CONFLICT (couple_id, day, user_id) DO UPDATE SET answer = EXCLUDED.answer`,
-          [req.couple.id, time.today(), req.user.id, answer],
-        );
-      }
-      res.redirect('/#w-question');
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // ---------- Unser Paar ----------
-  router.get('/couple', (req, res) => {
-    res.render('couple', { title: 'Unser Paar', togetherSince: req.couple.together_since || '', error: null });
-  });
-
-  router.post('/couple', async (req, res, next) => {
-    try {
-      const value = String(req.body.together_since || '');
-      if (value && (!time.isDate(value) || value > time.today())) {
-        return res.status(400).render('couple', {
-          title: 'Unser Paar', togetherSince: value, error: 'Bitte wähle ein Datum, das nicht in der Zukunft liegt.',
-        });
-      }
-      await pool.query('UPDATE couples SET together_since = $2 WHERE id = $1', [req.couple.id, value || null]);
-      req.flash('success', 'Gespeichert.');
-      res.redirect('/couple');
-    } catch (err) {
-      next(err);
-    }
-  });
-
   return router;
 }
 

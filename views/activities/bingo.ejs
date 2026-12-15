@@ -1,0 +1,74 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Paar-Bingo</h1>
+  <p class="lead">Markiert gemeinsam, was ihr erlebt habt. Volle Reihen leuchten – einfach so, zum Freuen.</p>
+
+  <% if (!archived) { %>
+    <section class="panel panel-accent">
+      <h2>Neues Bingo starten</h2>
+      <form method="post" action="/bingo/boards" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Vorlage</span>
+          <select name="template">
+            <optgroup label="Vorlagen von Heartplace">
+              <% for (const t of builtIn) { %><option value="b:<%= t.key %>"><%= t.title %></option><% } %>
+            </optgroup>
+            <% if (templates.length) { %>
+              <optgroup label="Eure Vorlagen">
+                <% for (const t of templates) { %><option value="c:<%= t.id %>"><%= t.title %> (<%= t.cells.length %> Felder)</option><% } %>
+              </optgroup>
+            <% } %>
+          </select>
+        </label>
+        <label class="field"><span>Größe</span>
+          <select name="size"><option value="3">3 × 3</option><option value="4" selected>4 × 4</option><option value="5">5 × 5</option></select>
+        </label>
+        <button class="button" type="submit">Los geht's</button>
+      </form>
+      <p class="hint">Hat eine Vorlage zu wenige Felder, wird das Bingo automatisch kleiner.</p>
+    </section>
+  <% } %>
+
+  <div class="tabs">
+    <a class="tab" href="/bingo" <%- !archived ? 'aria-current="page"' : '' %>>Aktuelle Spiele</a>
+    <a class="tab" href="/bingo?archived=1" <%- archived ? 'aria-current="page"' : '' %>>Archiv</a>
+  </div>
+  <% if (!boards.length) { %>
+    <div class="empty"><p><%= archived ? 'Nichts archiviert.' : 'Noch kein Bingo gestartet.' %></p></div>
+  <% } else { %>
+    <ul class="round-list">
+      <% for (const b of boards) { %>
+        <li><a class="round-card" href="/bingo/<%= b.id %>">
+          <span class="round-icon"><%- icon('grid') %></span>
+          <span class="round-body"><strong><%= b.title %></strong><span class="muted small"><%= b.size %> × <%= b.size %> · <%= b.marked_count %> markiert · <%= formatDate(b.created_at) %></span></span>
+        </a></li>
+      <% } %>
+    </ul>
+  <% } %>
+
+  <section class="panel" id="templates">
+    <h2>Eigene Vorlage erstellen</h2>
+    <form method="post" action="/bingo/templates" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Name</span><input type="text" name="title" maxlength="80" required placeholder="Unser Sommer-Bingo"></label>
+      <label class="field"><span>Felder (eins pro Zeile, mindestens 9)</span>
+        <textarea name="cells" rows="8" required placeholder="Eis gegessen&#10;Im See gebadet&#10;Sonnenuntergang …"></textarea></label>
+      <button class="button button-secondary" type="submit">Vorlage speichern</button>
+    </form>
+    <% if (templates.length) { %>
+      <ul class="catalog-list">
+        <% for (const t of templates) { %>
+          <li class="is-own"><span><strong><%= t.title %></strong> <span class="muted small"><%= t.cells.length %> Felder · von <%= String(t.created_by) === String(user.id) ? 'dir' : t.author %></span></span>
+            <form method="post" action="/bingo/templates/<%= t.id %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="icon-button" type="submit" aria-label="Vorlage löschen" data-confirm="Diese Vorlage löschen?">×</button>
+            </form>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/foot') %>

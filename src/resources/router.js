@@ -8,9 +8,19 @@ const time = require('../time');
 const { normalizeVisibility, VISIBILITY_LABELS } = require('../visibility');
 const fields = require('./fields');
 const { commentRoutes, deleteComments, loadComments } = require('../comments');
+const live = require('../live');
+const { notifyPartner } = require('../notify');
 
 const IMAGE_SIZES = [400, 1600];
 const MAX_IMAGES = 20;
+
+// Sortierung der Listen (zusätzlich zur Standardreihenfolge des Bereichs)
+const SORTS = [
+  { value: 'new', label: 'Neueste zuerst', order: 't.created_at DESC' },
+  { value: 'old', label: 'Älteste zuerst', order: 't.created_at ASC' },
+  { value: 'title', label: 'Titel A–Z', order: 'lower(t.title), t.id' },
+  { value: 'updated', label: 'Zuletzt geändert', order: 't.updated_at DESC' },
+];
 
 /**
  * Erzeugt alle Routen für einen Listenbereich (siehe definitions.js):
@@ -24,7 +34,9 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
   const colFields = fields.columnFields(def);
   const imageField = def.fields.find((f) => f.type === 'image');
   const imagesField = def.fields.find((f) => f.type === 'images');
+  const tagsField = def.fields.find((f) => f.type === 'tags');
   const searchCols = def.fields.filter((f) => f.type === 'text' || f.type === 'textarea').map((f) => f.name);
+  const changed = (req) => live.sync(req.couple.id, base, req.user.id);
 
   allowMultipart(new RegExp(`^${base.replace(/\//g, '\\/')}(\\/\\d+)?$`));
   const upload = imageField || imagesField
@@ -38,6 +50,8 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
     res.locals.visibilityLabels = VISIBILITY_LABELS;
     req.ctx = { members: coupleMembers(req, res) };
     res.locals.ctx = req.ctx;
+    res.locals.sorts = SORTS;
+    if (def.fields.some((f) => f.mapPicker)) res.locals.map = true; // Leaflet laden
     next();
   });
 
@@ -54,7 +68,35 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
         WHERE t.id = $3 AND ${visibleWhere}`,
       [req.couple.id, req.user.id, id],
     );
-    return rows[0] || null;
+    const item = rows[0] || null;
+    if (item && tagsField) item[tagsField.name] = (await loadTags([item.id])).get(String(item.id)) || [];
+    return item;
+  }
+
+  async function loadTags(ids) {
+    const map = new Map();
+    if (!tagsField || ids.length === 0) return map;
+    const { rows } = await pool.query(
+      'SELECT item_id, tag FROM item_tags WHERE resource = $1 AND item_id = ANY($2::bigint[]) ORDER BY tag',
+      [def.key, ids],
+    );
+    for (const r of rows) {
+      const key = String(r.item_id);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r.tag);
+    }
+    return map;
+  }
+
+  async function saveTags(coupleId, itemId, tags) {
+    if (!tagsField) return;
+    await pool.query('DELETE FROM item_tags WHERE resource = $1 AND item_id = $2', [def.key, itemId]);
+    for (const tag of tags || []) {
+      await pool.query(
+        'INSERT INTO item_tags (couple_id, resource, item_id, tag) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
+        [coupleId, def.key, itemId, tag],
+      );
+    }
   }
 
   async function loadAttachments(ids) {
@@ -144,7 +186,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
   router.get(base, async (req, res, next) => {
     try {
       const params = [req.couple.id, req.user.id];
-      const where = [visibleWhere];
+      const where = [visibleWhere, 't.archived_at IS NULL'];
       const filters = {};
 
       const q = String(req.query.q || '').trim().slice(0, 100);
@@ -165,6 +207,15 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
           filters[f.name] = v;
         }
       }
+      const tag = String(req.query.tag || '').trim().toLowerCase().slice(0, 30);
+      if (tagsField && tag) {
+        params.push(def.key, tag);
+        where.push(`EXISTS (SELECT 1 FROM item_tags it WHERE it.resource = $${params.length - 1} AND it.item_id = t.id AND it.tag = $${params.length})`);
+        filters.tag = tag;
+      }
+      const sort = SORTS.find((x) => x.value === req.query.sort);
+      if (sort) filters.sort = sort.value;
+
       let view = 'active';
       if (def.archive && !filters.status) {
         view = req.query.view === 'archive' ? 'archive' : 'active';
@@ -176,23 +227,29 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
         `SELECT t.*, t.updated_at::text AS version, u.display_name AS creator_name
            FROM ${T} t JOIN users u ON u.id = t.created_by
           WHERE ${where.join(' AND ')}
-          ORDER BY ${def.order}
+          ORDER BY ${sort ? sort.order : def.order}
           LIMIT 500`,
         params,
       );
       const attachments = await loadAttachments(items.map((i) => i.id));
+      const tagMap = await loadTags(items.map((i) => i.id));
+      if (tagsField) for (const i of items) i[tagsField.name] = tagMap.get(String(i.id)) || [];
+      const { rows: archived } = await pool.query(
+        `SELECT count(*)::int AS n FROM ${T} t WHERE ${visibleWhere} AND t.archived_at IS NOT NULL`,
+        [req.couple.id, req.user.id],
+      );
 
       let progress = null;
       if (def.progress) {
         const { rows } = await pool.query(
           `SELECT count(*)::int AS total, count(*) FILTER (WHERE t.status = $3)::int AS done
-             FROM ${T} t WHERE ${visibleWhere}`,
+             FROM ${T} t WHERE ${visibleWhere} AND t.archived_at IS NULL`,
           [req.couple.id, req.user.id, def.status.done],
         );
         progress = rows[0];
       }
 
-      res.render('resource/list', {
+      res.render(def.listView || 'resource/list', {
         title: def.title,
         items,
         attachments,
@@ -200,6 +257,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
         view,
         progress,
         query: req.query,
+        archivedCount: archived[0].n,
       });
     } catch (err) {
       next(err);
@@ -211,7 +269,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
     router.get(`${base}/random`, async (req, res, next) => {
       try {
         const { rows } = await pool.query(
-          `SELECT t.id FROM ${T} t WHERE ${visibleWhere} AND t.status = $3 ORDER BY random() LIMIT 1`,
+          `SELECT t.id FROM ${T} t WHERE ${visibleWhere} AND t.archived_at IS NULL AND t.status = $3 ORDER BY random() LIMIT 1`,
           [req.couple.id, req.user.id, def.random.status],
         );
         if (!rows[0]) {
@@ -265,6 +323,17 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
         vals,
       );
       await addAttachments(req.couple.id, rows[0].id, stored.images);
+      if (tagsField) await saveTags(req.couple.id, rows[0].id, values[tagsField.name]);
+      changed(req);
+      if (def.notify && (!def.visibility || visibility === 'shared')) {
+        const titleField = def.fields[0].name;
+        await notifyPartner(pool, req.user, {
+          kind: def.notify,
+          title: `${req.user.display_name}: ${def.notifyLabel || `Neu in ${def.title}`}`,
+          body: String(values[titleField] || ''),
+          url: `${base}/${rows[0].id}`,
+        });
+      }
       req.flash('success', `${def.singular} gespeichert.`);
       res.redirect(`${base}/${rows[0].id}`);
     } catch (err) {
@@ -366,7 +435,9 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
 
       if (removeOldImage) await media.deleteMediaByIds(pool, uploadDir, [oldImage]);
       await addAttachments(req.couple.id, item.id, stored.images);
+      if (tagsField) await saveTags(req.couple.id, item.id, values[tagsField.name]);
       if (def.visibility && visibility !== item.visibility) await syncMediaVisibility(item.id, visibility);
+      changed(req);
       req.flash('success', 'Änderungen gespeichert.');
       res.redirect(`${base}/${item.id}`);
     } catch (err) {
@@ -400,7 +471,9 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
       await pool.query(`DELETE FROM ${T} WHERE id = $1`, [item.id]);
       await pool.query('DELETE FROM attachments WHERE resource = $1 AND item_id = $2', [def.key, item.id]);
       await deleteComments(pool, def.key, item.id);
+      await pool.query('DELETE FROM item_tags WHERE resource = $1 AND item_id = $2', [def.key, item.id]);
       await media.deleteMediaByIds(pool, uploadDir, mediaIds);
+      changed(req);
       req.flash('info', `${def.singular} gelöscht.`);
       res.redirect(base);
     } catch (err) {
@@ -415,6 +488,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
         const item = await loadItem(req, req.params.id);
         if (!item) return next();
         await pool.query(`UPDATE ${T} SET is_favorite = NOT is_favorite WHERE id = $1`, [item.id]);
+        changed(req);
         res.redirect(backTo(req, `${base}/${item.id}`));
       } catch (err) {
         next(err);
@@ -437,6 +511,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
           `UPDATE ${T} SET ${def.status.field} = $2${doneAt}, updated_at = now() WHERE id = $1`,
           [item.id, status],
         );
+        changed(req);
         res.redirect(backTo(req, `${base}/${item.id}`));
       } catch (err) {
         next(err);
@@ -477,6 +552,21 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
       }
     });
   }
+
+  // ---------- Archivieren / Wiederherstellen ----------
+  router.post(`${base}/:id/archive`, async (req, res, next) => {
+    try {
+      const item = await loadItem(req, req.params.id);
+      if (!item) return next();
+      const archive = !item.archived_at;
+      await pool.query(`UPDATE ${T} SET archived_at = ${archive ? 'now()' : 'NULL'} WHERE id = $1`, [item.id]);
+      changed(req);
+      req.flash('success', archive ? `${def.singular} archiviert. Du findest es im Archiv.` : `${def.singular} wiederhergestellt.`);
+      res.redirect(backTo(req, archive ? base : `${base}/${item.id}`));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   if (def.comments) commentRoutes(router, { pool, path: base, resource: def.key, loadItem });
   if (extras.routes) extras.routes(router, { pool, def, loadItem, uploadDir });

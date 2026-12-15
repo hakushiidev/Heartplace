@@ -1,5 +1,7 @@
 'use strict';
 
+const { notifyPartner } = require('../notify');
+
 const express = require('express');
 const { requireAuth } = require('../middleware');
 const { limiter } = require('../rate-limit');
@@ -100,6 +102,10 @@ function partnerRouter(pool, { rateLimitMax = 30 } = {}) {
     try {
       if (!code) throw new partner.PartnerError('invalid');
       await partner.acceptInvite(pool, code, req.user.id);
+      const { rows } = await pool.query('SELECT couple_id FROM users WHERE id = $1', [req.user.id]);
+      await notifyPartner(pool, { ...req.user, couple_id: rows[0].couple_id }, {
+        kind: 'invite', title: `${req.user.display_name} hat deine Einladung angenommen ♥`, url: '/',
+      });
       req.flash('success', 'Ihr seid jetzt verbunden.');
       res.redirect('/');
     } catch (err) {

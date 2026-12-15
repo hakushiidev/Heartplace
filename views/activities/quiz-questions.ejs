@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/quiz">← Paar-Quiz</a></p>
+  <h1>Eigene Quizfragen</h1>
+  <p class="lead">Fragen über eure Interessen und Erlebnisse. Eigene Fragen kommen in neuen Runden zuerst dran.</p>
+
+  <section class="panel">
+    <h2>Neue Frage</h2>
+    <form method="post" action="/quiz/questions" class="stack-form" data-quiz-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Frage</span><input type="text" name="body" maxlength="300" required placeholder="Wo waren wir im ersten Urlaub?"></label>
+      <label class="field"><span>Kategorie</span>
+        <select name="category"><% for (const c of categories) { %><option value="<%= c.value %>"><%= c.label %></option><% } %></select>
+      </label>
+      <fieldset class="field choice-field">
+        <legend>Art der Antwort</legend>
+        <div class="choice-group">
+          <label class="choice"><input type="radio" name="kind" value="text" checked><span>Freitext</span></label>
+          <label class="choice"><input type="radio" name="kind" value="choice"><span>Multiple Choice</span></label>
+        </div>
+      </fieldset>
+      <label class="field" data-options><span>Antwortmöglichkeiten (eine pro Zeile, nur für Multiple Choice)</span>
+        <textarea name="options" rows="4" placeholder="Italien&#10;Spanien&#10;Griechenland"></textarea>
+        <small class="hint">„Ich“ und „Du“ werden automatisch durch eure Namen ersetzt.</small>
+      </label>
+      <button class="button" type="submit">Speichern</button>
+    </form>
+  </section>
+
+  <% if (!questions.length) { %>
+    <div class="empty"><p>Noch keine eigenen Fragen. Es gibt <%= builtIn.length %> eingebaute Fragen.</p></div>
+  <% } else { %>
+    <ul class="catalog-list">
+      <% for (const x of questions) { %>
+        <li class="is-own">
+          <span><%= x.body %>
+            <span class="badge"><%= categoryLabel(x.category) %></span>
+            <span class="badge"><%= x.options.length ? `Auswahl: ${x.options.join(' · ')}` : 'Freitext' %></span>
+          </span>
+          <form method="post" action="/quiz/questions/<%= x.id %>/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="icon-button" type="submit" aria-label="Frage löschen" data-confirm="Diese Frage löschen?">×</button>
+          </form>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

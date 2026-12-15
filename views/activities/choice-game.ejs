@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1><%= game.title %></h1>
+  <p class="lead"><%= game.lead %></p>
+  <% const other = partner ? partner.display_name : 'Partner'; %>
+
+  <% if (current) { %>
+    <section class="choice-card" aria-labelledby="choice-q">
+      <p class="eyebrow"><%= gameKey === 'tot' ? current.topic : 'Würdest du lieber …' %> · noch <%= openCount %> von <%= total %></p>
+      <h2 id="choice-q" class="visually-hidden">Wähle eine Option</h2>
+      <form method="post" action="/play/<%= gameKey %>/<%= current.key %>" class="choice-duel">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="duel-option duel-a" type="submit" name="choice" value="0"><%= current.options[0] %></button>
+        <span class="duel-or" aria-hidden="true">oder</span>
+        <button class="duel-option duel-b" type="submit" name="choice" value="1"><%= current.options[1] %></button>
+      </form>
+      <form method="post" action="/play/<%= gameKey %>/skip" class="center">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="key" value="<%= current.key %>">
+        <button class="link-button small" type="submit">Überspringen</button>
+      </form>
+      <% if (partnerWaiting) { %><p class="muted small center"><%= other %> hat schon <%= partnerWaiting %> Fragen beantwortet, die du noch nicht hast.</p><% } %>
+    </section>
+  <% } else { %>
+    <div class="waiting-card"><span aria-hidden="true">🎉</span><p>Du hast alle <%= total %> Fragen beantwortet.</p></div>
+  <% } %>
+
+  <section class="panel" id="compare">
+    <h2>Euer Vergleich</h2>
+    <% if (bothCount) { %><p class="panel-text">Bei <strong><%= sameCount %> von <%= bothCount %></strong> Fragen habt ihr dasselbe gewählt.</p><% } %>
+    <% if (!compared.length) { %><p class="muted">Sobald ihr wählt, erscheinen eure Antworten hier.</p><% } %>
+    <ul class="compare-list">
+      <% let lastTopic = null; for (const c of compared) { %>
+        <% if (gameKey === 'tot' && c.topic !== lastTopic) { lastTopic = c.topic; %><li class="compare-topic"><%= c.topic %></li><% } %>
+        <li class="compare-row<%= !c.waiting && c.mine === c.theirs ? ' is-same' : '' %>">
+          <div class="compare-options">
+            <% [0, 1].forEach((i) => { %>
+              <span class="compare-option<%= c.mine === i ? ' is-mine' : '' %><%= c.theirs === i ? ' is-theirs' : '' %>">
+                <%= c.options[i] %>
+                <span class="compare-who">
+                  <% if (c.mine === i) { %><span class="who-dot who-me" title="Du">Du</span><% } %>
+                  <% if (c.theirs === i) { %><span class="who-dot who-partner" title="<%= other %>"><%= other.slice(0, 1) %></span><% } %>
+                </span>
+              </span>
+            <% }) %>
+          </div>
+          <% if (c.waiting) { %><span class="muted small">Wartet auf <%= other %> · <form class="inline" method="post" action="/play/<%= gameKey %>/<%= c.key %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="compare"><button class="link-button small" name="choice" value="<%= c.mine === 0 ? 1 : 0 %>">umentscheiden</button></form></span><% } %>
+        </li>
+      <% } %>
+    </ul>
+  </section>
+</main>
+<%- include('../partials/foot') %>

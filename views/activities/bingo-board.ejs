@@ -1,0 +1,33 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/bingo">← Paar-Bingo</a></p>
+  <h1><%= board.title %></h1>
+  <p class="lead"><%= board.marked.length %> von <%= board.size * board.size %> markiert<%= lineCount ? ` · ${lineCount} ${lineCount === 1 ? 'volle Reihe' : 'volle Reihen'} ✨` : '' %></p>
+
+  <div class="bingo bingo-<%= board.size %>" style="--n: <%= board.size %>" data-live-refresh>
+    <% board.cells.forEach((cell, i) => { const on = board.marked.includes(i); %>
+      <form method="post" action="/bingo/<%= board.id %>/toggle" data-live>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="cell" value="<%= i %>">
+        <button class="bingo-cell<%= on ? ' is-on' : '' %><%= lineCells.has(i) ? ' is-line' : '' %>" type="submit" aria-pressed="<%= on %>"><span><%= cell %></span></button>
+      </form>
+    <% }) %>
+  </div>
+
+  <footer class="detail-foot">
+    <span class="muted small">Gestartet am <%= formatDate(board.created_at) %></span>
+    <div class="detail-foot-actions">
+      <form method="post" action="/bingo/<%= board.id %>/archive">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small button-secondary" type="submit"><%= board.archived_at ? 'Wiederherstellen' : 'Archivieren' %></button>
+      </form>
+      <form method="post" action="/bingo/<%= board.id %>/delete">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small button-danger" type="submit" data-confirm="Dieses Bingo löschen?">Löschen</button>
+      </form>
+    </div>
+  </footer>
+</main>
+<%- include('../partials/foot') %>

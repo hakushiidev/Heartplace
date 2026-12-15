@@ -1,5 +1,7 @@
 'use strict';
 
+const live = require('./live');
+
 const MAX = 2000;
 
 async function loadComments(pool, resource, itemId) {
@@ -30,6 +32,15 @@ function commentRoutes(router, { pool, path, resource, loadItem }) {
           'INSERT INTO comments (couple_id, resource, item_id, author_id, body) VALUES ($1, $2, $3, $4, $5)',
           [req.user.couple_id, resource, item.id, req.user.id, body],
         );
+        live.sync(req.user.couple_id, path, req.user.id);
+        // erst hier laden, sonst entsteht ein Kreisbezug notify → calendar → …
+        const { notifyPartner } = require('./notify');
+        await notifyPartner(pool, req.user, {
+          kind: 'comment',
+          title: `${req.user.display_name} hat kommentiert${item.title || item.caption ? `: „${item.title || item.caption}“` : ''}`,
+          body: body.slice(0, 140),
+          url: `${path}/${item.id}#comments`,
+        });
       }
       res.redirect(`${path}/${item.id}#comments`);
     } catch (err) {

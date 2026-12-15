@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <section class="profile-hero"<% if (p.accent) { %> style="--accent-user: <%= p.accent %>"<% } %>>
+    <div class="profile-banner banner-own"></div>
+    <div class="profile-hero-body">
+      <%- include('partials/avatar', { name: p.display_name, mediaId: p.avatar_media_id, variant: 'avatar-lg' }) %>
+      <h1><%= p.display_name %></h1>
+      <p class="profile-sub">Verbunden seit <%= formatDate(p.connected_at) %></p>
+      <% if (p.bio) { %><p class="prose profile-bio"><%= p.bio %></p><% } else { %><p class="muted">Noch keine Bio.</p><% } %>
+      <div class="profile-actions"><a class="button button-small" href="/love-notes#write">Love Note schreiben ♥</a></div>
+    </div>
+  </section>
+</main>
+<%- include('partials/foot') %>

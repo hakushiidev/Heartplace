@@ -1,0 +1,44 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <%- include('partials/flash') %>
+  <h1>Archiv<%= areaLabel ? `: ${areaLabel}` : '' %></h1>
+  <p class="lead">Archivierte Inhalte verschwinden aus den Listen, bleiben aber hier erhalten. Mit einem Klick sind sie wieder da.</p>
+  <% if (area) { %><p><a class="quiet-link" href="/archive">← Gesamtes Archiv</a></p><% } %>
+  <% if (locals.archiveLinks && archiveLinks.length) { %>
+    <p class="chips"><% for (const l of archiveLinks) { %><a class="chip" href="<%= l.url %>"><%= l.label %> →</a><% } %></p>
+  <% } %>
+  <% if (!groups.length && !extra.length) { %><div class="empty"><p>Das Archiv ist leer.</p></div><% } %>
+  <% for (const g of groups) { %>
+    <section class="search-group">
+      <h2><%= g.label %></h2>
+      <ul class="archive-list">
+        <% for (const it of g.items) { %>
+          <li>
+            <a href="<%= g.path %>/<%= it.id %>"><%= it.title %></a>
+            <span class="muted small">archiviert am <%= formatDate(it.archived_at) %></span>
+            <form method="post" action="<%= g.path %>/<%= it.id %>/archive">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= originalUrl %>">
+              <button class="button button-small button-secondary" type="submit">Wiederherstellen</button>
+            </form>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+  <% if (extra.length) { %>
+    <section class="search-group">
+      <h2>Aktivitäten</h2>
+      <ul class="archive-list">
+        <% for (const it of extra) { %>
+          <li>
+            <a href="<%= it.url %>"><%= it.label %>: <%= it.title %></a>
+            <span class="muted small">archiviert am <%= formatDate(it.archived_at) %></span>
+            <form method="post" action="<%= it.restore %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button button-small button-secondary" type="submit">Wiederherstellen</button></form>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

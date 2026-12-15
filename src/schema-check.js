@@ -46,7 +46,37 @@ const REQUIRED = {
   moods: ['user_id', 'mood', 'note', 'updated_at'],
   love_notes: ['id', 'couple_id', 'author_id', 'body', 'read_at', 'created_at'],
   daily_answers: ['couple_id', 'day', 'user_id', 'answer', 'created_at'],
+  // 011
+  item_tags: ['couple_id', 'resource', 'item_id', 'tag'],
+  daily_questions: ['couple_id', 'day', 'question', 'category', 'revealed_at', 'archived_at'],
+  custom_questions: ['id', 'couple_id', 'created_by', 'kind', 'body', 'category', 'options'],
+  quiz_rounds: ['id', 'couple_id', 'created_by', 'title', 'category', 'questions', 'archived_at'],
+  quiz_answers: ['round_id', 'user_id', 'answers'],
+  mood_entries: ['id', 'couple_id', 'user_id', 'mood', 'note', 'day', 'visibility'],
+  love_note_flags: ['note_id', 'user_id', 'is_favorite', 'archived_at'],
+  jar_messages: ['id', 'couple_id', 'created_by', 'category', 'body'],
+  choice_answers: ['couple_id', 'game', 'question_key', 'user_id', 'choice'],
+  bingo_templates: ['id', 'couple_id', 'created_by', 'title', 'cells'],
+  bingo_boards: ['id', 'couple_id', 'created_by', 'title', 'size', 'cells', 'marked', 'archived_at'],
+  wheels: ['id', 'couple_id', 'created_by', 'title', 'options', 'last_result'],
+  pets: ['couple_id', 'name', 'species', 'color', 'accessory', 'background', 'updated_by'],
+  pet_notes: ['id', 'couple_id', 'author_id', 'body'],
+  puzzles: ['id', 'couple_id', 'created_by', 'title', 'motif', 'media_id', 'size', 'state', 'finished_at', 'archived_at'],
+  songs: ['id', 'couple_id', 'created_by', 'title', 'artist', 'url', 'image_id', 'description', 'category', 'is_favorite',
+    'visibility', 'archived_at'],
+  places: ['id', 'couple_id', 'created_by', 'title', 'description', 'address', 'latitude', 'longitude', 'visited_on',
+    'category', 'is_favorite', 'visibility', 'archived_at'],
+  milestones: ['id', 'couple_id', 'created_by', 'title', 'happened_on', 'kind', 'description', 'is_favorite',
+    'visibility', 'archived_at'],
+  notifications: ['id', 'user_id', 'kind', 'title', 'body', 'url', 'dedupe_key', 'show_at', 'read_at'],
 };
+
+// Spalten, die 011 an bestehenden Tabellen ergänzt
+for (const t of ['memories', 'events', 'date_ideas', 'bucket_items', 'wishlist_items', 'tasks', 'trips', 'gifts', 'notes', 'recipes']) {
+  REQUIRED[t].push('archived_at');
+}
+REQUIRED.love_notes.push('visibility', 'sticker', 'send_at', 'pinned', 'color');
+REQUIRED.couples.push('name', 'description', 'avatar_media_id', 'banner_media_id', 'song_title', 'song_url', 'nicknames');
 
 /**
  * Prüft beim Start, ob alle benötigten Tabellen existieren und webuser

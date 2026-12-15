@@ -1,14 +1,19 @@
 <%- include('partials/head') %>
 <%- include('partials/topbar') %>
-<main class="page page-wide">
+<main id="main" class="page page-wide">
   <%- include('partials/flash') %>
-  <h1><%= section.label %></h1>
-  <p class="lead"><%= section.intro %></p>
+  <div class="hub-hero hub-hero-<%= sectionKey %>">
+    <span class="hub-hero-icon"><%- icon(section.icon) %></span>
+    <div>
+      <h1><%= section.label %></h1>
+      <p class="lead"><%= section.intro %></p>
+    </div>
+  </div>
   <ul class="hub">
     <% for (const it of section.items) { %>
       <li>
         <a class="hub-card" href="<%= it.path %>">
-          <span class="hub-icon hub-icon-<%= it.key %>" aria-hidden="true"></span>
+          <span class="hub-icon"><%- icon(it.icon) %></span>
           <span class="hub-title"><%= it.label %></span>
           <span class="hub-text"><%= it.description %></span>
         </a>

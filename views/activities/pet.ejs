@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Euer Haustier</h1>
+  <p class="lead">Ein kleiner Mitbewohner nur für euch zwei. Kein Füttern, keine Level – einfach zum Liebhaben.</p>
+
+  <% if (!pet) { %>
+    <section class="panel panel-accent">
+      <h2>Haustier adoptieren</h2>
+      <form method="post" action="/pet" class="stack-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Name</span><input type="text" name="name" maxlength="40" required placeholder="z. B. Mochi"></label>
+        <fieldset class="field choice-field"><legend>Tier</legend>
+          <div class="choice-group choice-wrap"><% options.species.forEach((s, i) => { %><label class="choice"><input type="radio" name="species" value="<%= s.value %>" <%= i === 0 ? 'checked' : '' %>><span><%= s.label %></span></label><% }) %></div>
+        </fieldset>
+        <fieldset class="field choice-field"><legend>Farbe</legend>
+          <div class="color-picker"><% options.colors.forEach((c, i) => { %><label class="swatch" style="--sw: <%= c.hex %>" title="<%= c.label %>"><input type="radio" name="color" value="<%= c.value %>" <%= i === 0 ? 'checked' : '' %>><span class="visually-hidden"><%= c.label %></span></label><% }) %></div>
+        </fieldset>
+        <button class="button" type="submit">Adoptieren ♥</button>
+      </form>
+    </section>
+  <% } else { %>
+    <section class="pet-stage pet-bg-<%= pet.background %>" data-pet>
+      <div class="pet-actor pet-anim-<%= animation %>" data-pet-actor>
+        <%- include('pet-svg', { pet, options }) %>
+        <div class="pet-hearts" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span></div>
+        <div class="pet-zzz" aria-hidden="true">z z z</div>
+      </div>
+      <p class="pet-name"><%= pet.name %></p>
+    </section>
+    <div class="segmented segmented-links pet-anims" role="group" aria-label="Animation">
+      <% for (const a of options.animations) { %>
+        <a class="segment" href="/pet?anim=<%= a.value %>" data-pet-anim="<%= a.value %>" aria-pressed="<%= animation === a.value %>"><%= a.label %></a>
+      <% } %>
+    </div>
+
+    <details class="panel" id="customize">
+      <summary class="panel-summary">Aussehen gestalten</summary>
+      <form method="post" action="/pet" class="stack-form" data-pet-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Name</span><input type="text" name="name" maxlength="40" required value="<%= pet.name %>"></label>
+        <% for (const [key, label, list] of [['species', 'Tier', options.species], ['accessory', 'Accessoire', options.accessories], ['background', 'Hintergrund', options.backgrounds]]) { %>
+          <fieldset class="field choice-field"><legend><%= label %></legend>
+            <div class="choice-group choice-wrap"><% for (const o of list) { %><label class="choice"><input type="radio" name="<%= key %>" value="<%= o.value %>" <%= pet[key] === o.value ? 'checked' : '' %>><span><%= o.label %></span></label><% } %></div>
+          </fieldset>
+        <% } %>
+        <fieldset class="field choice-field"><legend>Farbe</legend>
+          <div class="color-picker"><% for (const c of options.colors) { %><label class="swatch" style="--sw: <%= c.hex %>" title="<%= c.label %>"><input type="radio" name="color" value="<%= c.value %>" <%= pet.color === c.value ? 'checked' : '' %>><span class="visually-hidden"><%= c.label %></span></label><% } %></div>
+        </fieldset>
+        <button class="button" type="submit">Speichern</button>
+        <% if (pet.updated_by_name) { %><p class="muted small">Zuletzt gestaltet von <%= String(pet.updated_by) === String(user.id) ? 'dir' : pet.updated_by_name %>.</p><% } %>
+      </form>
+    </details>
+
+    <section class="panel" id="notes">
+      <h2>Notizen zu <%= pet.name %></h2>
+      <form method="post" action="/pet/notes" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="visually-hidden" for="pet-note">Notiz</label>
+        <input id="pet-note" class="text-input" type="text" name="body" maxlength="500" placeholder="<%= pet.name %> mag heute …" required>
+        <button class="button button-small" type="submit">Notieren</button>
+      </form>
+      <ul class="pet-notes">
+        <% for (const n of notes) { %>
+          <li><p><%= n.body %></p><span class="muted small"><%= String(n.author_id) === String(user.id) ? 'Du' : n.author %> · <%= formatDate(n.created_at) %></span>
+            <% if (String(n.author_id) === String(user.id)) { %>
+              <form method="post" action="/pet/notes/<%= n.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="icon-button" type="submit" aria-label="Notiz löschen">×</button></form>
+            <% } %>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

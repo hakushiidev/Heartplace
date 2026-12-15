@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Gemeinsames Puzzle</h1>
+  <p class="lead">Tauscht die Teile, bis das Bild stimmt – zusammen, auch von zwei Geräten gleichzeitig.</p>
+
+  <% if (puzzles.length) { %>
+    <ul class="puzzle-list">
+      <% for (const z of puzzles) { %>
+        <li><a class="puzzle-card" href="/puzzle/<%= z.id %>">
+          <span class="puzzle-thumb" style="background-image: url(<%= z.media_id ? `/media/${z.media_id}/400` : `/puzzles/${z.motif}.svg` %>)"></span>
+          <span class="round-body"><strong><%= z.title %></strong>
+            <span class="muted small"><%= z.size %> × <%= z.size %> · <%= z.finished_at ? 'fertig ✓' : `${z.placed} von ${z.size * z.size} Teilen richtig` %></span></span>
+        </a></li>
+      <% } %>
+    </ul>
+  <% } %>
+
+  <section class="panel panel-accent">
+    <h2>Neues Puzzle</h2>
+    <form method="post" action="/puzzle" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <fieldset class="field choice-field"><legend>Motiv</legend>
+        <div class="motif-picker">
+          <% motifs.forEach((m, i) => { %>
+            <label class="motif"><input type="radio" name="source" value="motif:<%= m.value %>" <%= i === 0 ? 'checked' : '' %>><img src="/puzzles/<%= m.value %>.svg" alt=""><span><%= m.label %></span></label>
+          <% }) %>
+          <% for (const p of photos) { %>
+            <label class="motif"><input type="radio" name="source" value="photo:<%= p.id %>"><img src="/media/<%= p.media_id %>/400" alt="" loading="lazy"><span>Euer Foto</span></label>
+          <% } %>
+        </div>
+        <% if (!photos.length) { %><small class="hint">Gemeinsame Fotos aus eurer Galerie erscheinen hier ebenfalls als Motiv.</small><% } %>
+      </fieldset>
+      <label class="field"><span>Größe</span>
+        <select name="size"><option value="3">3 × 3 (leicht)</option><option value="4" selected>4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6 (knifflig)</option></select></label>
+      <button class="button" type="submit">Puzzle starten</button>
+    </form>
+  </section>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,95 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <h1>Stimmung</h1>
+  <p class="lead">Ganz freiwillig: Halte fest, wie es dir geht. Private Einträge siehst nur du.</p>
+
+  <section class="panel panel-accent">
+    <h2>Wie geht es dir?</h2>
+    <form method="post" action="/mood" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <fieldset class="mood-choices mood-choices-big">
+        <legend class="visually-hidden">Stimmung</legend>
+        <% for (const m of moods) { %>
+          <label class="mood-choice"><input type="radio" name="mood" value="<%= m.value %>" required><span><span class="mood-emoji" aria-hidden="true"><%= m.emoji %></span><%= m.label %></span></label>
+        <% } %>
+      </fieldset>
+      <label class="field"><span>Ein paar Worte dazu (optional)</span>
+        <textarea name="note" rows="2" maxlength="<%= noteMax %>" placeholder="Was beschäftigt dich?"></textarea></label>
+      <div class="form-row">
+        <label class="field"><span>Datum</span><input type="date" name="day" value="<%= today %>" max="<%= today %>"></label>
+        <fieldset class="field choice-field">
+          <legend>Sichtbarkeit</legend>
+          <div class="choice-group">
+            <label class="choice"><input type="radio" name="visibility" value="shared" checked><span>Gemeinsam</span></label>
+            <label class="choice"><input type="radio" name="visibility" value="private"><span>Privat</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <button class="button" type="submit">Speichern</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Stimmungsverlauf</h2>
+      <div class="segmented segmented-links">
+        <% for (const r of [30, 90, 365]) { %><a class="segment" href="/mood?range=<%= r %>" aria-pressed="<%= range === r %>"><%= r === 365 ? '1 Jahr' : `${r} Tage` %></a><% } %>
+      </div>
+    </div>
+    <div class="mood-lanes" role="table" aria-label="Stimmung der letzten 30 Tage">
+      <% const lanes = [['Du', laneMine]]; if (partner) lanes.push([partner.display_name, lanePartner]); %>
+      <% for (const [who, lane] of lanes) { %>
+        <div class="mood-lane" role="row">
+          <span class="mood-lane-who" role="rowheader"><%= who %></span>
+          <div class="mood-lane-days">
+            <% lane.forEach((e, i) => { %>
+              <span class="mood-day<%= e ? '' : ' is-empty' %>" role="cell" title="<%= formatDate(days[i]) %><%= e ? `: ${e.info.label}` : '' %>"><%= e ? e.info.emoji : '' %></span>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+      <div class="mood-lane mood-lane-axis"><span></span><div class="mood-lane-days"><span><%= time.formatShort(days[0]) %></span><span><%= time.formatShort(days[days.length - 1]) %></span></div></div>
+    </div>
+    <div class="mood-summary">
+      <% for (const [who, list] of [['Du', countsMine], [partner ? partner.display_name : '', countsPartner]]) { if (!who || !list.length) continue; %>
+        <div>
+          <p class="small"><strong><%= who %></strong> in diesem Zeitraum</p>
+          <p class="mood-counts"><% for (const c of list) { %><span title="<%= c.label %>"><%= c.emoji %> <%= c.n %>×</span><% } %></p>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Einträge</h2>
+    <% if (!entries.length) { %><p class="muted">Noch keine Einträge in diesem Zeitraum.</p><% } %>
+    <ul class="mood-entries">
+      <% for (const e of entries) { %>
+        <li class="mood-entry<%= e.mine ? ' is-mine' : '' %>">
+          <span class="mood-emoji" aria-hidden="true"><%= e.info.emoji %></span>
+          <div>
+            <p><strong><%= e.mine ? 'Du' : partner.display_name %></strong> · <%= e.info.label %>
+              <% if (e.visibility === 'private') { %><span class="badge badge-private">Privat</span><% } %></p>
+            <% if (e.note) { %><p class="prose small"><%= e.note %></p><% } %>
+            <p class="muted small"><%= formatDate(e.day, { weekday: true }) %></p>
+          </div>
+          <% if (e.mine) { %>
+            <div class="row-actions">
+              <form method="post" action="/mood/<%= e.id %>/visibility">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="link-button small" type="submit"><%= e.visibility === 'private' ? 'Teilen' : 'Privat machen' %></button>
+              </form>
+              <form method="post" action="/mood/<%= e.id %>/delete">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-button" type="submit" aria-label="Eintrag löschen" data-confirm="Diesen Eintrag löschen?">×</button>
+              </form>
+            </div>
+          <% } %>
+        </li>
+      <% } %>
+    </ul>
+  </section>
+</main>
+<%- include('../partials/foot') %>

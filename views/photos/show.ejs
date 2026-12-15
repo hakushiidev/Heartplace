@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <%- include('../partials/topbar') %>
-<main class="page page-wide">
+<main id="main" class="page page-wide">
   <%- include('../partials/flash') %>
   <% const own = String(photo.created_by) === String(user.id); const q = query ? `?${query}` : ''; %>
   <p class="backlink"><a href="<%= backPath %>">← <%= backPath === '/photos' ? 'Fotos' : 'Album' %></a></p>

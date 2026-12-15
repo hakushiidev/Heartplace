@@ -1,29 +1,73 @@
+<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<% const loc = locals.location;
+   const current = locals.nav || (loc && loc.section) || null;
+   const connected = !!user.couple_id;
+   const mainItems = [
+     { key: 'home', label: 'Home', path: '/', icon: 'home' },
+     ...(connected ? ['memories', 'planner', 'activities', 'world'].map((k) => ({ key: k, label: sections[k].label, path: sections[k].path, icon: sections[k].icon })) : []),
+     { key: 'profile', label: 'Profil', path: '/me', icon: 'user' },
+   ]; %>
 <header class="topbar">
   <%- include('brand') %>
   <nav class="mainnav" aria-label="Hauptnavigation">
-    <% const loc = locals.location; %>
-    <a href="/" <%- !loc && locals.nav === 'home' ? 'aria-current="page"' : '' %>>Start</a>
-    <% if (user.couple_id) { %>
-      <a href="/memories" <%- loc && loc.section === 'memories' ? 'aria-current="page"' : '' %>>Erinnerungen</a>
-      <a href="/planner" <%- loc && loc.section === 'planner' ? 'aria-current="page"' : '' %>>Planer</a>
+    <% for (const it of mainItems) { const active = current === it.key || (it.key === 'home' && !current && locals.nav === 'home'); %>
+      <a href="<%= it.path %>" class="mainnav-<%= it.key %>" <%- active ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label %></span></a>
     <% } %>
   </nav>
-  <details class="usermenu">
-    <summary aria-label="Menü für <%= user.display_name %>">
-      <%- include('avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-sm' }) %>
-      <span class="usermenu-name"><%= user.display_name %></span>
-    </summary>
-    <div class="usermenu-panel">
-      <a href="/profile">Profil</a>
-      <% if (user.couple_id) { %><a href="/couple">Unser Paar</a><% } %>
-      <a href="/settings">Einstellungen</a>
-      <form method="post" action="/logout">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button type="submit">Abmelden</button>
-      </form>
-    </div>
-  </details>
+  <div class="topbar-tools">
+    <% if (connected) { %>
+      <a class="tool-button" href="/search" aria-label="Suchen" title="Suchen"><%- icon('search') %></a>
+      <details class="quick" data-menu>
+        <summary class="tool-button tool-accent" aria-label="Schnell erstellen" title="Schnell erstellen"><%- icon('plus') %></summary>
+        <div class="quick-panel" role="menu">
+          <p class="quick-title">Neu erstellen</p>
+          <a role="menuitem" href="/photos/upload"><%- icon('camera') %> Fotos</a>
+          <a role="menuitem" href="/memories/cards/new"><%- icon('sparkle') %> Moment</a>
+          <a role="menuitem" href="/love-notes#write"><%- icon('mail') %> Love Note</a>
+          <a role="menuitem" href="/calendar/events/new"><%- icon('calendar') %> Termin</a>
+          <a role="menuitem" href="/dates/new"><%- icon('heart') %> Date-Idee</a>
+          <a role="menuitem" href="/bucket/new"><%- icon('star') %> Bucket-List-Eintrag</a>
+          <a role="menuitem" href="/places/new"><%- icon('pin') %> Ort</a>
+          <a role="menuitem" href="/milestones/new"><%- icon('flag') %> Meilenstein</a>
+          <a role="menuitem" href="/notes/new"><%- icon('note') %> Notiz</a>
+          <a role="menuitem" href="/music/new"><%- icon('music') %> Song</a>
+          <a role="menuitem" href="/mood"><%- icon('smile') %> Stimmung</a>
+        </div>
+      </details>
+    <% } %>
+    <a class="tool-button bell" href="/notifications" data-bell aria-label="Mitteilungen<%= unread ? ` (${unread} ungelesen)` : '' %>" title="Mitteilungen">
+      <%- icon('bell') %>
+      <span class="bell-count" data-bell-count <%= !unread || quiet ? 'hidden' : '' %>><%= unread > 99 ? '99+' : unread %></span>
+      <% if (quiet && unread) { %><span class="bell-quiet" title="Ruhezeit">☾</span><% } %>
+    </a>
+    <details class="usermenu" data-menu>
+      <summary aria-label="Menü für <%= user.display_name %>">
+        <%- include('avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-sm' }) %>
+        <span class="usermenu-name"><%= user.display_name %></span>
+      </summary>
+      <div class="usermenu-panel">
+        <a href="/profile"><%- icon('user') %> Mein Profil</a>
+        <% if (connected) { %><a href="/couple"><%- icon('hearts') %> Paarprofil</a><% } %>
+        <a href="/design"><%- icon('palette') %> Design</a>
+        <a href="/notifications"><%- icon('bell') %> Mitteilungen</a>
+        <% if (connected) { %>
+          <a href="/favorites"><%- icon('heart') %> Favoriten</a>
+          <a href="/archive"><%- icon('archive') %> Archiv</a>
+        <% } %>
+        <a href="/settings"><%- icon('gear') %> Einstellungen</a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit"><%- icon('logout') %> Abmelden</button>
+        </form>
+      </div>
+    </details>
+  </div>
 </header>
+<nav class="bottomnav" aria-label="Hauptnavigation (mobil)">
+  <% for (const it of mainItems) { const active = current === it.key || (it.key === 'home' && !current && locals.nav === 'home'); %>
+    <a href="<%= it.path %>" <%- active ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.key === 'world' ? 'Welt' : it.key === 'memories' ? 'Erinnern' : it.key === 'activities' ? 'Spielen' : it.label %></span></a>
+  <% } %>
+</nav>
 <%- include('subnav') %>
 <% if (locals.reminders && reminders.length) { %>
   <div class="reminders" role="status">
@@ -41,4 +85,14 @@
     <% } %>
   </div>
 <% } %>
+<div class="toast-region" aria-live="polite" data-toasts></div>
+<dialog class="confirm-dialog" data-confirm-dialog>
+  <form method="dialog">
+    <p class="confirm-text" data-confirm-text></p>
+    <div class="confirm-actions">
+      <button class="button button-secondary" value="cancel">Abbrechen</button>
+      <button class="button button-danger" value="ok" data-confirm-ok>Ja, weiter</button>
+    </div>
+  </form>
+</dialog>
 <script src="/app.js" defer></script>

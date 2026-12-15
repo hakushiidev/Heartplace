@@ -1,0 +1,11 @@
+<% if (item.latitude !== null && item.longitude !== null) { %>
+  <section class="detail-section">
+    <h2>Auf der Karte</h2>
+    <div class="map map-medium" data-map
+      data-points="<%= JSON.stringify([{ id: item.id, title: item.title, lat: item.latitude, lng: item.longitude }]) %>"></div>
+    <p class="muted small">
+      <a href="/map?focus=<%= item.id %>">Auf der großen Karte zeigen</a> ·
+      <a href="https://www.openstreetmap.org/?mlat=<%= item.latitude %>&amp;mlon=<%= item.longitude %>#map=15/<%= item.latitude %>/<%= item.longitude %>" target="_blank" rel="noopener noreferrer">In OpenStreetMap öffnen ↗</a>
+    </p>
+  </section>
+<% } %>

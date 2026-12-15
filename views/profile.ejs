@@ -1,9 +1,37 @@
 <%- include('partials/head') %>
 <%- include('partials/topbar') %>
-<main class="page">
+<main id="main" class="page">
   <%- include('partials/flash') %>
-  <h1>Dein Profil</h1>
-  <p class="lead">So sieht dich deine Partnerin oder dein Partner in Heartplace.</p>
+  <section class="profile-hero">
+    <div class="profile-banner banner-<%= design.banner %>"></div>
+    <div class="profile-hero-body">
+      <%- include('partials/avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-lg' }) %>
+      <h1><%= user.display_name %></h1>
+      <p class="profile-sub">So sieht dich deine Partnerin oder dein Partner in Heartplace.</p>
+      <% if (user.bio) { %><p class="prose profile-bio"><%= user.bio %></p><% } %>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="look-title">
+    <h2 id="look-title">Akzentfarbe und Banner</h2>
+    <form method="post" action="/design" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="back" value="profile">
+      <div class="form-row">
+        <label class="check"><input type="checkbox" name="accent_on" <%= design.accent ? 'checked' : '' %>><span>Eigene Akzentfarbe</span></label>
+        <label class="color-input"><span class="visually-hidden">Akzentfarbe</span><input type="color" name="accent" value="<%= design.accent || '#e8798f' %>"></label>
+      </div>
+      <fieldset class="field choice-field"><legend>Banner</legend>
+        <div class="banner-picker">
+          <% for (const b of [['sunrise', 'Morgenrot'], ['meadow', 'Wiese'], ['sky', 'Himmel'], ['dusk', 'Dämmerung'], ['candy', 'Zuckerwatte']]) { %>
+            <label class="banner-choice banner-<%= b[0] %>"><input type="radio" name="banner" value="<%= b[0] %>" <%= design.banner === b[0] ? 'checked' : '' %>><span><%= b[1] %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <button class="button button-secondary" type="submit">Speichern</button>
+      <p class="hint">Weitere Gestaltung (Theme, Schrift, Hintergrund) findest du unter <a href="/design">Design</a>.</p>
+    </form>
+  </section>
 
   <section class="panel profile-avatar" aria-labelledby="avatar-title">
     <%- include('partials/avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-lg' }) %>

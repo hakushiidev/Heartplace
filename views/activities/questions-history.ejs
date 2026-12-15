@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/questions">← Tagesfrage</a></p>
+  <h1><%= archived ? 'Archivierte Fragen' : 'Vergangene Fragen' %></h1>
+  <p class="lead">Eure Antworten der letzten Tage. Antworten deines Gegenübers siehst du, sobald ihr sie aufgedeckt habt.</p>
+
+  <form class="filterbar" method="get" action="/questions/history">
+    <% if (archived) { %><input type="hidden" name="archived" value="1"><% } %>
+    <label><span class="visually-hidden">Kategorie</span>
+      <select name="category">
+        <option value="">Kategorie: alle</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <button class="button button-small button-secondary" type="submit">Filtern</button>
+    <a class="quiet-link" href="/questions/history<%= archived ? '' : '?archived=1' %>"><%= archived ? '← Zurück zu allen' : 'Archiv ansehen' %></a>
+  </form>
+
+  <% if (!entries.length) { %>
+    <div class="empty"><p><%= archived ? 'Noch nichts archiviert.' : 'Hier erscheinen eure Antworten ab morgen.' %></p></div>
+  <% } else { %>
+    <ul class="qa-list">
+      <% for (const e of entries) { %>
+        <li class="qa-item">
+          <div class="qa-head">
+            <span class="eyebrow"><%= formatDate(e.day, { weekday: true }) %> · <%= categoryLabel(e.category) %></span>
+            <form method="post" action="/questions/history/<%= e.day %>/archive">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="archive" value="<%= archived ? '0' : '1' %>">
+              <button class="link-button small" type="submit"><%= archived ? 'Wiederherstellen' : 'Archivieren' %></button>
+            </form>
+          </div>
+          <p class="qa-question"><%= e.question %></p>
+          <div class="answers">
+            <div class="answer answer-mine"><span class="answer-who">Du</span><p class="prose"><%= e.mine || '—' %></p></div>
+            <div class="answer"><span class="answer-who"><%= partner ? partner.display_name : 'Partner' %></span>
+              <p class="prose"><%= e.theirs ? e.theirs : e.hiddenTheirs ? '💌 nicht aufgedeckt' : '—' %></p></div>
+          </div>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

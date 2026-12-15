@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Love Notes</h1>
+      <p class="lead">Kleine und große Liebesbriefe – mit Bild, Sticker und auf Wunsch zeitgesteuert.</p>
+    </div>
+    <div class="page-actions"><a class="button button-ghost" href="/love-notes/pinboard">📌 Pinboard</a></div>
+  </div>
+
+  <div class="split">
+    <section class="panel panel-accent split-side" id="write">
+      <h2>Neue Nachricht</h2>
+      <form method="post" action="/love-notes" class="stack-form" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="field"><span>Nachricht</span>
+          <textarea name="body" rows="5" maxlength="<%= noteMax %>" required placeholder="Schreib <%= partner ? partner.display_name : '' %> etwas Liebes …"></textarea></label>
+        <fieldset class="field choice-field">
+          <legend>Sticker</legend>
+          <div class="sticker-picker">
+            <label class="sticker"><input type="radio" name="sticker" value="" checked><span>–</span></label>
+            <% for (const s of stickers) { %><label class="sticker"><input type="radio" name="sticker" value="<%= s %>"><span><%= s %></span></label><% } %>
+          </div>
+        </fieldset>
+        <fieldset class="field choice-field">
+          <legend>Farbe</legend>
+          <div class="color-picker">
+            <% colors.forEach((c, i) => { %><label class="swatch swatch-<%= c.value %>" title="<%= c.label %>"><input type="radio" name="color" value="<%= c.value %>" <%= i === 0 ? 'checked' : '' %>><span class="visually-hidden"><%= c.label %></span></label><% }) %>
+          </div>
+        </fieldset>
+        <label class="field"><span>Bild (optional)</span><input type="file" name="image" accept="image/*"></label>
+        <fieldset class="field choice-field">
+          <legend>Für wen?</legend>
+          <div class="choice-group">
+            <label class="choice"><input type="radio" name="visibility" value="shared" checked><span>Für <%= partner ? partner.display_name : 'Partner' %></span></label>
+            <label class="choice"><input type="radio" name="visibility" value="private"><span>Nur für mich</span></label>
+          </div>
+        </fieldset>
+        <details class="add-box">
+          <summary>Später senden …</summary>
+          <div class="form-row">
+            <label class="field"><span>Datum</span><input type="date" name="send_date" min="<%= today %>"></label>
+            <label class="field"><span>Uhrzeit</span><input type="time" name="send_time" value="08:00"></label>
+          </div>
+          <small class="hint">Die Nachricht erscheint erst zum gewählten Zeitpunkt.</small>
+        </details>
+        <label class="check"><input type="checkbox" name="pinned"><span>Auch aufs Pinboard</span></label>
+        <button class="button" type="submit">Senden ♥</button>
+      </form>
+    </section>
+
+    <section class="split-main">
+      <nav class="tabs" aria-label="Ansicht">
+        <% for (const [k, label] of Object.entries(views)) { %>
+          <a class="tab" href="/love-notes?view=<%= k %>" <%- view === k ? 'aria-current="page"' : '' %>><%= label %></a>
+        <% } %>
+      </nav>
+      <% if (!notes.length) { %>
+        <div class="empty"><p><%= { inbox: 'Noch keine Nachrichten angekommen.', sent: 'Du hast noch keine Nachricht gesendet.', scheduled: 'Keine geplanten Nachrichten.', private: 'Keine privaten Notizen.', favorites: 'Noch keine Favoriten.', archive: 'Das Archiv ist leer.' }[view] %></p></div>
+      <% } else { %>
+        <div class="notes-grid">
+          <% for (const note of notes) { %><%- include('note-card', { note }) %><% } %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/foot') %>

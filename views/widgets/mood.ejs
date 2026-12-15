@@ -17,6 +17,7 @@
   <summary>Wie geht es dir?</summary>
   <form method="post" action="/mood" class="stack-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="back" value="/">
     <fieldset class="mood-choices">
       <legend class="visually-hidden">Stimmung</legend>
       <% for (const m of d.moods) { %>

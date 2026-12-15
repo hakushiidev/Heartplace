@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/quiz">← Paar-Quiz</a></p>
+  <h1><%= round.title %></h1>
+  <p class="lead">Gestartet von <%= String(round.created_by) === String(user.id) ? 'dir' : round.creator_name %> · <%= questions.length %> Fragen<%= round.archived_at ? ' · archiviert' : '' %></p>
+
+  <% const other = partner ? partner.display_name : 'Partner'; %>
+  <% if (results) { %>
+    <div class="result-summary">
+      <span class="result-hearts" aria-hidden="true">💞</span>
+      <p>Bei <strong><%= sameCount %> von <%= results.length %></strong> Fragen habt ihr gleich geantwortet.</p>
+    </div>
+    <ol class="results">
+      <% results.forEach((r, i) => { %>
+        <li class="result<%= r.same ? ' is-same' : '' %>">
+          <p class="result-q"><%= r.question %></p>
+          <div class="result-answers">
+            <div><span class="answer-who">Du</span><p><%= r.mine %></p></div>
+            <div><span class="answer-who"><%= other %></span><p><%= r.theirs %></p></div>
+          </div>
+          <span class="result-mark"><%= r.same ? '♥ gleich' : 'unterschiedlich' %></span>
+        </li>
+      <% }) %>
+    </ol>
+  <% } else if (round.mine && !editing) { %>
+    <div class="waiting-card">
+      <span aria-hidden="true">⏳</span>
+      <p>Deine Antworten sind gespeichert. Sobald <%= other %> auch geantwortet hat, seht ihr die Ergebnisse.</p>
+      <a class="button button-secondary button-small" href="/quiz/<%= round.id %>?edit=1">Antworten ändern</a>
+    </div>
+    <ol class="results">
+      <% questions.forEach((qq, i) => { %>
+        <li class="result"><p class="result-q"><%= qq.question %></p><div class="result-answers"><div><span class="answer-who">Du</span><p><%= round.mine.answers[i] %></p></div></div></li>
+      <% }) %>
+    </ol>
+  <% } else { %>
+    <form method="post" action="/quiz/<%= round.id %>/answers" class="quiz-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% questions.forEach((qq, i) => { const prev = round.mine ? round.mine.answers[i] : ''; %>
+        <fieldset class="quiz-q">
+          <legend><span class="quiz-num"><%= i + 1 %></span> <%= qq.question %></legend>
+          <% if (qq.kind === 'choice') { %>
+            <div class="choice-group choice-wrap">
+              <% for (const o of qq.options) { %>
+                <label class="choice"><input type="radio" name="a<%= i %>" value="<%= o %>" required <%= prev === o ? 'checked' : '' %>><span><%= o %></span></label>
+              <% } %>
+            </div>
+          <% } else { %>
+            <label class="visually-hidden" for="a<%= i %>">Antwort</label>
+            <input id="a<%= i %>" class="text-input" type="text" name="a<%= i %>" maxlength="<%= answerMax %>" required value="<%= prev %>" placeholder="Deine Antwort">
+          <% } %>
+        </fieldset>
+      <% }) %>
+      <button class="button" type="submit">Antworten abgeben</button>
+      <p class="muted small"><%= round.theirs ? `${other} hat schon geantwortet – nach deinen Antworten seht ihr die Ergebnisse.` : `Die Antworten von ${other} bleiben verborgen, bis ihr beide fertig seid.` %></p>
+    </form>
+  <% } %>
+
+  <footer class="detail-foot">
+    <span></span>
+    <div class="detail-foot-actions">
+      <form method="post" action="/quiz/<%= round.id %>/archive">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-small button-secondary" type="submit"><%= round.archived_at ? 'Wiederherstellen' : 'Archivieren' %></button>
+      </form>
+      <% if (String(round.created_by) === String(user.id)) { %>
+        <form method="post" action="/quiz/<%= round.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button button-small button-danger" type="submit" data-confirm="Diese Quizrunde mit allen Antworten löschen?">Löschen</button>
+        </form>
+      <% } %>
+    </div>
+  </footer>
+</main>
+<%- include('../partials/foot') %>

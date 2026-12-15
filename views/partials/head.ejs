@@ -1,11 +1,20 @@
+<% const ds = locals.design || {}; const dark = ds.palette === 'midnight'; %>
 <!DOCTYPE html>
-<html lang="de" data-theme="<%= locals.theme || 'system' %>">
+<html lang="de" data-theme="<%= dark ? 'dark' : (ds.theme || locals.theme || 'system') %>" data-palette="<%= ds.palette || 'strawberry' %>"
+  data-font="<%= ds.font || 'classic' %>" data-bg="<%= ds.background || 'hearts' %>" data-decor="<%= ds.decor || 'hearts' %>"
+  data-icons="<%= ds.icons || 'line' %>" data-widgets="<%= ds.widgets || 'soft' %>"
+  <% const styles = []; if (ds.accent) styles.push(`--accent-user: ${ds.accent}`); if (ds.background === 'custom' && ds.backgroundMedia) styles.push(`--bg-image: url(/media/${ds.backgroundMedia}/1600)`); %>
+  <% if (styles.length) { %>style="<%= styles.join('; ') %>"<% } %>>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="<%= locals.theme === 'light' ? 'light' : locals.theme === 'dark' ? 'dark' : 'light dark' %>">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <% const mode = dark ? 'dark' : (ds.theme || locals.theme || 'system'); %>
+  <meta name="color-scheme" content="<%= mode === 'light' ? 'light' : mode === 'dark' ? 'dark' : 'light dark' %>">
   <title><%= title %> · Heartplace</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <% if (locals.map) { %><link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><% } %>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/heartplace.css">
 </head>
-<body>
+<body<% if (locals.user) { %> data-user="<%= user.id %>"<% if (user.couple_id) { %> data-live<% } %><% } %>>

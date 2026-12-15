@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f7"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient>
+  <g id="f"><circle cx="0" cy="-14" r="12"/><circle cx="13" cy="-4" r="12"/><circle cx="8" cy="12" r="12"/><circle cx="-8" cy="12" r="12"/><circle cx="-13" cy="-4" r="12"/></g></defs>
+  <rect width="600" height="600" fill="url(#sky)"/>
+  <circle cx="480" cy="110" r="50" fill="#ffe08a"/>
+  <g fill="#fff" opacity=".85"><ellipse cx="150" cy="110" rx="70" ry="22"/><ellipse cx="200" cy="95" rx="40" ry="20"/></g>
+  <path d="M0 330q150-60 300-10t300-20V600H0Z" fill="#9ccf8c"/>
+  <path d="M0 400q160-50 320 0t280-10V600H0Z" fill="#7fbf72"/>
+  <g stroke="#4f8f4a" stroke-width="5">
+    <path d="M90 560V440"/><path d="M180 580V420"/><path d="M280 570V450"/><path d="M380 585V430"/><path d="M480 570V445"/><path d="M540 590V480"/><path d="M40 590V480"/>
+  </g>
+  <use href="#f" transform="translate(90 430) scale(1.4)" fill="#f29bb0"/><circle cx="90" cy="432" r="9" fill="#ffd55e"/>
+  <use href="#f" transform="translate(180 410) scale(1.6)" fill="#b39ae6"/><circle cx="180" cy="412" r="10" fill="#ffd55e"/>
+  <use href="#f" transform="translate(280 440) scale(1.3)" fill="#f7a072"/><circle cx="280" cy="442" r="8" fill="#fff4c2"/>
+  <use href="#f" transform="translate(380 420) scale(1.7)" fill="#e8798f"/><circle cx="380" cy="422" r="11" fill="#ffd55e"/>
+  <use href="#f" transform="translate(480 435) scale(1.4)" fill="#7fb4e6"/><circle cx="480" cy="437" r="9" fill="#fff4c2"/>
+  <use href="#f" transform="translate(540 470) scale(1.1)" fill="#f29bb0"/><circle cx="540" cy="472" r="7" fill="#ffd55e"/>
+  <use href="#f" transform="translate(40 470) scale(1.1)" fill="#b39ae6"/><circle cx="40" cy="472" r="7" fill="#ffd55e"/>
+  <g transform="translate(250 250)"><ellipse cx="-12" cy="0" rx="14" ry="9" fill="#f29bb0" transform="rotate(-25)"/><ellipse cx="12" cy="0" rx="14" ry="9" fill="#f29bb0" transform="rotate(25)"/><rect x="-2" y="-10" width="4" height="20" rx="2" fill="#5a4a5e"/></g>
+  <g transform="translate(400 200) scale(.8)"><ellipse cx="-12" cy="0" rx="14" ry="9" fill="#b39ae6" transform="rotate(-25)"/><ellipse cx="12" cy="0" rx="14" ry="9" fill="#b39ae6" transform="rotate(25)"/><rect x="-2" y="-10" width="4" height="20" rx="2" fill="#5a4a5e"/></g>
+</svg>

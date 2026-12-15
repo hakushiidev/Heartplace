@@ -1,7 +1,14 @@
 <div class="page-head">
   <div>
     <h1><%= heading %></h1>
-    <% if (locals.sub) { %><p class="lead"><%= sub %></p><% } %>
+    <% const subText = locals.sub || locals.lead; %>
+    <% if (subText) { %><p class="lead"><%= subText %></p><% } %>
   </div>
-  <% if (locals.actions) { %><div class="page-actions"><%- actions %></div><% } %>
+  <% if (locals.actions) { %>
+    <div class="page-actions">
+      <% if (Array.isArray(actions)) { for (const a of actions) { %>
+        <a class="button<%= a.ghost ? ' button-ghost' : '' %>" href="<%= a.href %>"><%= a.label %></a>
+      <% } } else { %><%- actions %><% } %>
+    </div>
+  <% } %>
 </div>

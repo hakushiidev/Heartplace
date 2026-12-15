@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/questions">← Tagesfrage</a></p>
+  <h1>Fragenkatalog</h1>
+  <p class="lead">Alle Fragen nach Kategorien. Eigene Fragen kommen bevorzugt als nächste Tagesfrage dran.</p>
+
+  <section class="panel">
+    <h2>Eigene Frage hinzufügen</h2>
+    <form method="post" action="/questions/custom" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Frage</span><input type="text" name="body" maxlength="300" required placeholder="Was wolltest du mich schon immer fragen?"></label>
+      <label class="field"><span>Kategorie</span>
+        <select name="category"><% for (const c of categories) { %><option value="<%= c.value %>"><%= c.label %></option><% } %></select>
+      </label>
+      <button class="button" type="submit">Hinzufügen</button>
+    </form>
+  </section>
+
+  <div class="chips" role="navigation" aria-label="Kategorien">
+    <a class="chip" href="/questions/catalog" <%- !category ? 'aria-current="true"' : '' %>>Alle</a>
+    <% for (const c of categories) { %><a class="chip" href="/questions/catalog?category=<%= c.value %>" <%- category === c.value ? 'aria-current="true"' : '' %>><%= c.label %></a><% } %>
+  </div>
+
+  <% for (const c of categories.filter((x) => !category || x.value === category)) {
+       const own = custom.filter((x) => x.category === c.value);
+       const built = builtIn.filter((x) => x.category === c.value); %>
+    <section class="catalog-group">
+      <h2><%= c.label %> <span class="muted small"><%= own.length + built.length %></span></h2>
+      <ul class="catalog-list">
+        <% for (const x of own) { %>
+          <li class="is-own"><span><%= x.body %> <span class="badge">von <%= String(x.created_by) === String(user.id) ? 'dir' : x.author %></span></span>
+            <form method="post" action="/questions/custom/<%= x.id %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="icon-button" type="submit" aria-label="Frage löschen" data-confirm="Diese Frage löschen?">×</button>
+            </form>
+          </li>
+        <% } %>
+        <% for (const x of built) { %><li><span><%= x.question %></span></li><% } %>
+      </ul>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

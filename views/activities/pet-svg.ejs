@@ -1,0 +1,67 @@
+<% const col = (options.colors.find((c) => c.value === pet.color) || options.colors[0]).hex;
+   const sp = pet.species; const acc = pet.accessory; %>
+<svg class="pet-svg pet-<%= sp %>" viewBox="0 0 200 200" role="img" aria-label="<%= pet.name %>">
+  <g class="pet-body-group">
+    <% if (sp === 'cat' || sp === 'fox') { %>
+      <path d="M58 70 66 26 96 54Z" fill="<%= col %>" class="pet-line"/><path d="M142 70 134 26 104 54Z" fill="<%= col %>" class="pet-line"/>
+      <path d="M66 58 69 38 84 52Z" fill="#f4a7b6" opacity=".7"/><path d="M134 58 131 38 116 52Z" fill="#f4a7b6" opacity=".7"/>
+    <% } else if (sp === 'bunny') { %>
+      <ellipse cx="80" cy="36" rx="12" ry="32" fill="<%= col %>" class="pet-line pet-ear-l"/><ellipse cx="120" cy="36" rx="12" ry="32" fill="<%= col %>" class="pet-line pet-ear-r"/>
+      <ellipse cx="80" cy="38" rx="5" ry="22" fill="#f4a7b6" opacity=".7"/><ellipse cx="120" cy="38" rx="5" ry="22" fill="#f4a7b6" opacity=".7"/>
+    <% } else if (sp === 'bear') { %>
+      <circle cx="62" cy="56" r="16" fill="<%= col %>" class="pet-line"/><circle cx="138" cy="56" r="16" fill="<%= col %>" class="pet-line"/>
+      <circle cx="62" cy="56" r="8" fill="#f4a7b6" opacity=".6"/><circle cx="138" cy="56" r="8" fill="#f4a7b6" opacity=".6"/>
+    <% } else if (sp === 'frog') { %>
+      <circle cx="74" cy="58" r="18" fill="<%= col %>" class="pet-line"/><circle cx="126" cy="58" r="18" fill="<%= col %>" class="pet-line"/>
+    <% } else if (sp === 'chick') { %>
+      <path d="M96 48q2-18 8-20q-2 10 4 18" fill="none" stroke="#e8a33d" stroke-width="4" stroke-linecap="round"/>
+    <% } %>
+    <ellipse cx="100" cy="146" rx="54" ry="40" fill="<%= col %>" class="pet-line"/>
+    <ellipse cx="100" cy="152" rx="30" ry="24" fill="#fff" opacity=".45"/>
+    <% if (sp === 'chick') { %>
+      <ellipse cx="50" cy="142" rx="10" ry="18" fill="<%= col %>" class="pet-line pet-wing-l"/><ellipse cx="150" cy="142" rx="10" ry="18" fill="<%= col %>" class="pet-line pet-wing-r"/>
+    <% } else { %>
+      <ellipse cx="56" cy="140" rx="10" ry="14" fill="<%= col %>" class="pet-line pet-arm-l"/><ellipse cx="144" cy="140" rx="10" ry="14" fill="<%= col %>" class="pet-line pet-arm-r"/>
+    <% } %>
+    <ellipse cx="78" cy="184" rx="15" ry="8" fill="<%= col %>" class="pet-line"/><ellipse cx="122" cy="184" rx="15" ry="8" fill="<%= col %>" class="pet-line"/>
+    <% if (acc === 'scarf') { %>
+      <path d="M58 116q42 18 84 0v12q-42 18-84 0Z" fill="#e8798f"/><path d="M122 124l8 28-12 2-6-26Z" fill="#d9667d"/>
+    <% } %>
+    <circle cx="100" cy="94" r="48" fill="<%= col %>" class="pet-line"/>
+    <% if (sp === 'fox') { %><path d="M64 104q36 34 72 0q-8 26-36 28q-28-2-36-28Z" fill="#fff" opacity=".85"/><% } %>
+    <g class="pet-eyes-open">
+      <% if (sp === 'frog') { %>
+        <circle cx="74" cy="56" r="7" fill="#2b2230"/><circle cx="126" cy="56" r="7" fill="#2b2230"/>
+        <circle cx="76" cy="54" r="2.2" fill="#fff"/><circle cx="128" cy="54" r="2.2" fill="#fff"/>
+      <% } else { %>
+        <ellipse cx="82" cy="92" rx="6" ry="7" fill="#2b2230"/><ellipse cx="118" cy="92" rx="6" ry="7" fill="#2b2230"/>
+        <circle cx="84" cy="89" r="2.2" fill="#fff"/><circle cx="120" cy="89" r="2.2" fill="#fff"/>
+      <% } %>
+    </g>
+    <g class="pet-eyes-closed" fill="none" stroke="#2b2230" stroke-width="3" stroke-linecap="round">
+      <% if (sp === 'frog') { %><path d="M67 58q7 5 14 0M119 58q7 5 14 0"/><% } else { %><path d="M75 93q7 5 14 0M111 93q7 5 14 0"/><% } %>
+    </g>
+    <circle cx="70" cy="108" r="8" fill="#f28aa3" opacity=".45"/><circle cx="130" cy="108" r="8" fill="#f28aa3" opacity=".45"/>
+    <% if (sp === 'chick') { %>
+      <path d="M92 104l8 8 8-8Z" fill="#f0a64a"/>
+    <% } else if (sp === 'cat' || sp === 'fox') { %>
+      <path d="M97 104l3 3 3-3" fill="#e46b85"/><path d="M92 110q4 4 8 0q4 4 8 0" fill="none" stroke="#2b2230" stroke-width="2.2" stroke-linecap="round"/>
+    <% } else { %>
+      <ellipse cx="100" cy="106" rx="4" ry="3" fill="#2b2230"/><path d="M93 112q7 6 14 0" fill="none" stroke="#2b2230" stroke-width="2.2" stroke-linecap="round"/>
+    <% } %>
+    <% if (acc === 'bow') { %>
+      <g transform="translate(128 52) rotate(18)"><path d="M0 0-16-10v20Z" fill="#e8798f"/><path d="M0 0 16-10v20Z" fill="#e8798f"/><circle r="5" fill="#d9667d"/></g>
+    <% } else if (acc === 'crown') { %>
+      <path d="M74 52 78 26l12 14 10-18 10 18 12-14 4 26Z" fill="#f5c84c" stroke="#d9a62a" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="100" cy="40" r="3.5" fill="#e8798f"/>
+    <% } else if (acc === 'glasses') { %>
+      <g fill="none" stroke="#2b2230" stroke-width="3"><circle cx="82" cy="92" r="13"/><circle cx="118" cy="92" r="13"/><path d="M95 92h10"/></g>
+    <% } else if (acc === 'flower') { %>
+      <g transform="translate(136 60)"><% for (let i = 0; i < 5; i++) { %><circle cx="<%= (9 * Math.cos(i * 1.2566)).toFixed(1) %>" cy="<%= (9 * Math.sin(i * 1.2566)).toFixed(1) %>" r="7" fill="#f7a8c4"/><% } %><circle r="5" fill="#f5c84c"/></g>
+    <% } else if (acc === 'hat') { %>
+      <path d="M58 70q42-52 84 0Z" fill="#9a7fd8"/><rect x="56" y="64" width="88" height="12" rx="6" fill="#b9a3ea"/><circle cx="100" cy="24" r="9" fill="#fff"/>
+    <% } else if (acc === 'heart') { %>
+      <path class="pet-float-heart" d="M150 40l-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6Z" fill="#e8798f"/>
+    <% } %>
+  </g>
+</svg>

@@ -1,0 +1,101 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main id="main" class="page">
+  <%- include('partials/flash') %>
+  <h1>Design</h1>
+  <p class="lead">Gestalte Heartplace so, wie es dir gefällt. Deine Einstellungen gelten nur für dich – dein Gegenüber sieht weiterhin sein eigenes Design.</p>
+
+  <form method="post" action="/design" class="design-form" data-design-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <section class="panel">
+      <h2>Theme</h2>
+      <div class="theme-picker">
+        <% for (const p of options.palette) { %>
+          <label class="theme-choice">
+            <input type="radio" name="palette" value="<%= p.value %>" <%= design.palette === p.value ? 'checked' : '' %>>
+            <span class="theme-preview" style="--p1: <%= p.swatch[0] %>; --p2: <%= p.swatch[1] %>; --p3: <%= p.swatch[2] %>">
+              <span class="theme-preview-card"></span><span class="theme-preview-dot"></span>
+            </span>
+            <span class="theme-name"><%= p.label %></span>
+          </label>
+        <% } %>
+      </div>
+      <fieldset class="field choice-field">
+        <legend>Hell oder dunkel</legend>
+        <div class="choice-group">
+          <% for (const t of options.theme) { %><label class="choice"><input type="radio" name="theme" value="<%= t.value %>" <%= design.theme === t.value ? 'checked' : '' %>><span><%= t.label %></span></label><% } %>
+        </div>
+        <small class="hint">Midnight Love ist immer dunkel.</small>
+      </fieldset>
+      <div class="form-row">
+        <label class="check"><input type="checkbox" name="accent_on" <%= design.accent ? 'checked' : '' %>><span>Eigene Akzentfarbe statt Theme-Farbe</span></label>
+        <label class="color-input"><span class="visually-hidden">Akzentfarbe</span><input type="color" name="accent" value="<%= design.accent || '#e8798f' %>"></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Schrift</h2>
+      <div class="font-picker">
+        <% for (const f of options.font) { %>
+          <label class="font-choice font-<%= f.value %>"><input type="radio" name="font" value="<%= f.value %>" <%= design.font === f.value ? 'checked' : '' %>>
+            <span class="font-sample">Heartplace ♥</span><span class="font-name"><%= f.label %> <span class="muted small"><%= f.sample %></span></span></label>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel" id="background">
+      <h2>Hintergrund</h2>
+      <div class="bg-picker">
+        <% for (const b of options.background) { if (b.value === 'custom' && !design.backgroundMedia) continue; %>
+          <label class="bg-choice bg-<%= b.value %>"<% if (b.value === 'custom') { %> style="background-image: url(/media/<%= design.backgroundMedia %>/1600)"<% } %>>
+            <input type="radio" name="background" value="<%= b.value %>" <%= design.background === b.value ? 'checked' : '' %>><span><%= b.label %></span></label>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Sticker, Symbole und Widgets</h2>
+      <fieldset class="field choice-field"><legend>Deko-Sticker</legend>
+        <div class="choice-group choice-wrap"><% for (const d of options.decor) { %><label class="choice"><input type="radio" name="decor" value="<%= d.value %>" <%= design.decor === d.value ? 'checked' : '' %>><span><%= d.preview %> <%= d.label %></span></label><% } %></div>
+      </fieldset>
+      <fieldset class="field choice-field"><legend>Symbol-Paket</legend>
+        <div class="choice-group choice-wrap">
+          <% for (const i of options.icons) { %><label class="choice icon-pack-<%= i.value %>"><input type="radio" name="icons" value="<%= i.value %>" <%= design.icons === i.value ? 'checked' : '' %>><span><%= i.label %></span></label><% } %>
+        </div>
+      </fieldset>
+      <fieldset class="field choice-field"><legend>Widget-Design</legend>
+        <div class="choice-group choice-wrap"><% for (const w of options.widgets) { %><label class="choice"><input type="radio" name="widgets" value="<%= w.value %>" <%= design.widgets === w.value ? 'checked' : '' %>><span><%= w.label %></span></label><% } %></div>
+      </fieldset>
+      <fieldset class="field choice-field"><legend>Profil-Banner</legend>
+        <div class="banner-picker">
+          <% for (const b of options.banner) { %><label class="banner-choice banner-<%= b.value %>"><input type="radio" name="banner" value="<%= b.value %>" <%= design.banner === b.value ? 'checked' : '' %>><span><%= b.label %></span></label><% } %>
+        </div>
+      </fieldset>
+    </section>
+
+    <div class="sticky-actions">
+      <button class="button" type="submit">Design speichern</button>
+      <a class="button button-ghost" href="/?edit=1">Dashboard anordnen</a>
+    </div>
+  </form>
+
+  <section class="panel">
+    <h2>Eigenes Hintergrundbild</h2>
+    <p class="panel-text">Nur für dich sichtbar. Wird automatisch verkleinert, Standortdaten werden entfernt.</p>
+    <form method="post" action="/design/background" enctype="multipart/form-data" class="upload-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="file-button"><input type="file" name="background" accept="image/*" required data-autosubmit><span>Bild auswählen</span></label>
+      <noscript><button class="button button-small" type="submit">Hochladen</button></noscript>
+    </form>
+    <% if (design.backgroundMedia) { %>
+      <form method="post" action="/design/background/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="link-button" type="submit">Eigenes Bild entfernen</button></form>
+    <% } %>
+  </section>
+
+  <form method="post" action="/design/reset" class="center">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="link-button" type="submit" data-confirm="Alle Design-Einstellungen zurücksetzen?">Auf Standard zurücksetzen</button>
+  </form>
+</main>
+<%- include('partials/foot') %>
