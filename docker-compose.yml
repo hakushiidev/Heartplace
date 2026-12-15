@@ -3,7 +3,7 @@ name: heartplace
 services:
   heartplace:
     image: ghcr.io/hakushiidev/heartplace:latest
-    container_name: heartplace_app
+    container_name: heartplace
     restart: unless-stopped
     env_file: .env
     environment:

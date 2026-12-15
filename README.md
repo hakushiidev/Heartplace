@@ -7,7 +7,7 @@ Beziehungs-Web-App. Aktueller Stand: Registrierung, Anmeldung und Abmeldung.
 ## Architektur
 
 ```
-Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ NAS: heartplace-app :3000 ──▶ PostgreSQL (NAS)
+Browser ──HTTPS──▶ VPS (Reverse-Proxy, TLS) ──WireGuard──▶ NAS: heartplace :3000 ──▶ PostgreSQL (NAS)
 ```
 
 ## 1. Datenbank vorbereiten (als Admin)
@@ -28,8 +28,17 @@ GRANT CONNECT ON DATABASE heartplace_db TO webuser;
 psql -h <nas-ip> -U <admin> -d heartplace_db -f db/001_init.sql
 ```
 
-Spätere Schemaänderungen kommen als neue, fortlaufend nummerierte Dateien
-(`db/002_….sql` usw.) dazu und werden ebenfalls von dir als Admin ausgeführt.
+Alle Dateien in `db/` der Reihe nach ausführen:
+
+| Datei | Inhalt |
+|---|---|
+| `001_init.sql` | Benutzer und Sitzungen |
+| `002_partner.sql` | Partner-Verbindung (Paare, Einladungscodes) |
+
+Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
+geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb
+gilt: **erst das SQL ausführen, dann die neue App-Version ausrollen.** Sonst
+startet die neue Version nicht, bis das Schema da ist.
 
 Beim Start prüft die App, ob alle benötigten Tabellen und Spalten vorhanden und
 für `webuser` lesbar sind. Fehlt etwas, bricht sie mit einer Liste der fehlenden
