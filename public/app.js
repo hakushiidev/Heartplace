@@ -20,3 +20,19 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 for (const input of document.querySelectorAll('.share-link')) {
   input.addEventListener('focus', () => input.select());
 }
+
+// Datei-Auswahl lädt sofort hoch (z. B. Profilbild)
+for (const input of document.querySelectorAll('input[type=file][data-autosubmit]')) {
+  input.addEventListener('change', () => {
+    if (!input.files.length) return;
+    input.closest('label')?.classList.add('is-busy');
+    input.form.requestSubmit();
+  });
+}
+
+// Benutzermenü schließen, wenn man daneben klickt
+document.addEventListener('click', (event) => {
+  for (const menu of document.querySelectorAll('details.usermenu[open]')) {
+    if (!menu.contains(event.target)) menu.open = false;
+  }
+});

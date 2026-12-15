@@ -6,9 +6,9 @@
   <% if (partner) { %>
     <section class="couple" aria-labelledby="couple-title">
       <div class="couple-avatars">
-        <%- include('partials/initials', { name: user.display_name }) %>
+        <%- include('partials/avatar', { name: user.display_name, mediaId: user.avatar_media_id }) %>
         <svg class="couple-heart" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27.5 4.6 16.3a6.9 6.9 0 0 1 9.8-9.8L16 8.1l1.6-1.6a6.9 6.9 0 0 1 9.8 9.8Z"/></svg>
-        <%- include('partials/initials', { name: partner.display_name, variant: 'avatar-alt' }) %>
+        <%- include('partials/avatar', { name: partner.display_name, mediaId: partner.avatar_media_id, variant: 'avatar-alt' }) %>
       </div>
       <h1 id="couple-title"><%= user.display_name %> &amp; <%= partner.display_name %></h1>
       <p class="lead">Verbunden seit <%= formatDate(partner.connected_at) %>. Hier entsteht bald euer gemeinsamer Raum.</p>
@@ -63,5 +63,4 @@
     </div>
   <% } %>
 </main>
-<script src="/app.js" defer></script>
 <%- include('partials/foot') %>

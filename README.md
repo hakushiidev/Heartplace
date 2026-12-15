@@ -34,6 +34,7 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 |---|---|
 | `001_init.sql` | Benutzer und Sitzungen |
 | `002_partner.sql` | Partner-Verbindung (Paare, Einladungscodes) |
+| `003_profile_media.sql` | Profil (Bio, Profilbild), Einstellungen, Bilder, Sichtbarkeit |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb
@@ -109,6 +110,35 @@ sudo docker login ghcr.io
 ```
 
 Der Updater bekommt die Login-Daten über `${HOME}/.docker`.
+
+### Fotos speichern
+
+Hochgeladene Bilder liegen nicht in der Datenbank, sondern als Dateien im
+Container unter `/data/uploads`. Jedes Bild wird beim Hochladen verkleinert, als
+WebP gespeichert und von Metadaten (z. B. GPS-Standort) befreit. Ausgeliefert
+werden Bilder nur an die besitzende Person und, wenn sie geteilt sind, an deren
+Partnerin oder Partner.
+
+**Standard:** ein Docker-Volume `heartplace_uploads`. Es funktioniert ohne weitere
+Einrichtung, liegt auf Synology aber im versteckten Docker-Bereich
+(`/volume1/@docker/volumes/heartplace_uploads/_data`).
+
+**Eigener Ordner** (z. B. für Hyper Backup): in der `.env`
+
+```bash
+UPLOAD_PATH=/volume1/docker/heartplace/uploads
+```
+
+setzen und den Ordner einmal anlegen. Die App läuft im Container als Benutzer mit
+der ID 1000, der Ordner muss ihm gehören:
+
+```bash
+sudo mkdir -p /volume1/docker/heartplace/uploads
+sudo chown -R 1000:1000 /volume1/docker/heartplace/uploads
+```
+
+Der Pfad muss absolut sein, damit auch der Updater ihn richtig einbindet. Ist der
+Ordner nicht beschreibbar, startet die App nicht und nennt den Grund im Log.
 
 ### Selbst bauen (ohne Registry)
 

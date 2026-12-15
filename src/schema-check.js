@@ -3,10 +3,12 @@
 // Tabellen und Spalten, die die App benötigt. Angelegt werden sie vom
 // Datenbank-Admin über die Dateien in db/, nicht von der App.
 const REQUIRED = {
-  users: ['id', 'email', 'display_name', 'password_hash', 'created_at', 'last_login_at', 'couple_id'],
+  users: ['id', 'email', 'display_name', 'password_hash', 'created_at', 'last_login_at', 'couple_id',
+    'bio', 'avatar_media_id', 'settings'],
   user_sessions: ['sid', 'sess', 'expire'],
   couples: ['id', 'created_at'],
   couple_invites: ['code', 'inviter_id', 'created_at', 'expires_at'],
+  media: ['id', 'owner_id', 'purpose', 'storage_key', 'variants', 'width', 'height', 'bytes', 'visibility', 'created_at'],
 };
 
 /**

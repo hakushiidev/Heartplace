@@ -1,5 +1,7 @@
 'use strict';
 
+const path = require('node:path');
+
 function required(name) {
   const value = process.env[name];
   if (!value) {
@@ -25,6 +27,8 @@ function loadConfig() {
     isProduction,
     port: Number(process.env.PORT || 8098),
     sessionSecret,
+    // Ordner für hochgeladene Bilder (im Container als Volume eingebunden)
+    uploadDir: path.resolve(process.env.UPLOAD_DIR || (isProduction ? '/data/uploads' : './data/uploads')),
     // Hinter dem VPS-Reverse-Proxy (HTTPS) auf true setzen
     cookieSecure: bool('COOKIE_SECURE', isProduction),
     // Anzahl der Proxies vor der App (VPS-Proxy = 1)

@@ -3,6 +3,7 @@
 const { loadConfig } = require('./config');
 const { createPool } = require('./db');
 const { checkSchema } = require('./schema-check');
+const { checkUploadDir } = require('./media');
 const { createApp } = require('./app');
 
 async function main() {
@@ -10,6 +11,7 @@ async function main() {
   const pool = createPool(config.db);
 
   await checkSchema(pool);
+  await checkUploadDir(config.uploadDir);
 
   const app = createApp({ pool, config });
   const server = app.listen(config.port, () => {

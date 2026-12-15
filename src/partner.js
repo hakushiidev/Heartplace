@@ -38,7 +38,7 @@ class PartnerError extends Error {
 async function getPartnerInfo(pool, user) {
   if (!user.couple_id) return null;
   const { rows } = await pool.query(
-    `SELECT u.id, u.display_name, c.created_at AS connected_at
+    `SELECT u.id, u.display_name, u.bio, u.avatar_media_id, c.created_at AS connected_at
        FROM couples c
        JOIN users u ON u.couple_id = c.id AND u.id <> $2
       WHERE c.id = $1`,

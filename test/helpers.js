@@ -17,7 +17,7 @@ const request = require('supertest');
 const { createPool } = require('../src/db');
 const { createApp } = require('../src/app');
 
-const TABLES = 'couple_invites, couples, user_sessions, users';
+const TABLES = 'media, couple_invites, couples, user_sessions, users';
 
 const base = {
   host: process.env.TEST_DB_HOST || 'localhost',
@@ -42,6 +42,7 @@ function createPools() {
 
 async function dropSchema(adminPool) {
   await adminPool.query(`DROP TABLE IF EXISTS ${TABLES} CASCADE`);
+  await adminPool.query('DROP TYPE IF EXISTS visibility');
 }
 
 async function applySchema(adminPool) {
@@ -55,10 +56,12 @@ async function truncate(adminPool) {
   await adminPool.query(`TRUNCATE ${TABLES} RESTART IDENTITY CASCADE`);
 }
 
-function buildApp(pool) {
+const os = require('node:os');
+
+function buildApp(pool, { uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'heartplace-uploads-')) } = {}) {
   return createApp({
     pool,
-    config: { sessionSecret: 'test-secret', cookieSecure: false, trustProxy: 0 },
+    config: { sessionSecret: 'test-secret', cookieSecure: false, trustProxy: 0, uploadDir },
     rateLimitMax: 1000,
   });
 }

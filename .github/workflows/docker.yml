@@ -51,10 +51,54 @@ jobs:
     permissions:
       contents: read
       packages: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heartplace_db
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+
+      # Rauchtest: Image bauen und echt starten, bevor es veröffentlicht wird
+      - name: Image für Rauchtest bauen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: heartplace:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Datenbank wie in Produktion vorbereiten
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d heartplace_db -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE webuser LOGIN PASSWORD 'webuser'"
+          for f in db/*.sql; do
+            psql -h localhost -U postgres -d heartplace_db -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Container starten und prüfen
+        run: |
+          docker run --rm heartplace:smoke node -e \
+            "require('sharp')({create:{width:8,height:8,channels:3,background:'#fff'}}).webp().toBuffer().then(()=>console.log('sharp ok'))"
+          docker run -d --name smoke --network host \
+            -e SESSION_SECRET=$(openssl rand -hex 32) -e PORT=8098 \
+            -e DB_HOST=127.0.0.1 -e DB_NAME=heartplace_db -e DB_USER=webuser -e DB_PASSWORD=webuser \
+            heartplace:smoke
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8098/healthz; then echo; exit 0; fi
+            sleep 1
+          done
+          docker logs smoke
+          exit 1
+
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io

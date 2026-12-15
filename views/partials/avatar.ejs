@@ -1,0 +1,5 @@
+<% if (locals.mediaId) { %>
+  <img class="avatar <%= locals.variant || '' %>" src="/media/<%= mediaId %>/256" alt="" width="256" height="256">
+<% } else { %>
+  <span class="avatar <%= locals.variant || '' %>" aria-hidden="true"><%= name.trim().charAt(0).toUpperCase() %></span>
+<% } %>

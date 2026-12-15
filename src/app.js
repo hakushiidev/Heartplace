@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const { csrf, flash, loadUser } = require('./middleware');
 const { authRouter } = require('./routes/auth');
 const { partnerRouter } = require('./routes/partner');
+const { profileRouter } = require('./routes/profile');
 
 function createApp({ pool, config, rateLimitMax }) {
   const app = express();
@@ -62,6 +63,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(authRouter(pool, { rateLimitMax }));
 
   app.use(partnerRouter(pool, { rateLimitMax }));
+  app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
 
   app.use((req, res) => {
     res.status(404).render('error', {

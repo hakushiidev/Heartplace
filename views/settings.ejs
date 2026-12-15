@@ -1,0 +1,48 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="page">
+  <%- include('partials/flash') %>
+  <h1>Einstellungen</h1>
+  <p class="lead">Diese Einstellungen gelten nur für dich.</p>
+
+  <section class="panel" aria-labelledby="appearance-title">
+    <h2 id="appearance-title">Darstellung</h2>
+    <form method="post" action="/settings/appearance">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <fieldset class="choice-group">
+        <legend class="visually-hidden">Farbschema</legend>
+        <% const labels = { system: 'Wie Gerät', light: 'Hell', dark: 'Dunkel' }; %>
+        <% for (const t of themes) { %>
+          <label class="choice">
+            <input type="radio" name="theme" value="<%= t %>" <%= theme === t ? 'checked' : '' %>>
+            <span><%= labels[t] %></span>
+          </label>
+        <% } %>
+      </fieldset>
+      <button class="button button-secondary" type="submit">Darstellung speichern</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="password-title">
+    <h2 id="password-title">Passwort ändern</h2>
+    <form method="post" action="/settings/password" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% const pwFields = [
+        ['currentPassword', 'Aktuelles Passwort', 'current-password'],
+        ['newPassword', 'Neues Passwort', 'new-password'],
+        ['newPasswordConfirm', 'Neues Passwort wiederholen', 'new-password'],
+      ]; %>
+      <% for (const [name, label, ac] of pwFields) { %>
+        <label class="field<%= passwordErrors[name] ? ' has-error' : '' %>">
+          <span><%= label %></span>
+          <input type="password" name="<%= name %>" autocomplete="<%= ac %>" required
+            <% if (passwordErrors[name]) { %>aria-invalid="true" aria-describedby="err-<%= name %>"<% } %>>
+          <% if (passwordErrors[name]) { %><small id="err-<%= name %>" class="error"><%= passwordErrors[name] %></small><% } %>
+        </label>
+      <% } %>
+      <p class="hint">Andere Geräte, auf denen du angemeldet bist, werden danach abgemeldet.</p>
+      <button class="button button-secondary" type="submit">Passwort ändern</button>
+    </form>
+  </section>
+</main>
+<%- include('partials/foot') %>

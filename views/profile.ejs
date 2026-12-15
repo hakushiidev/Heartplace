@@ -1,0 +1,51 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="page">
+  <%- include('partials/flash') %>
+  <h1>Dein Profil</h1>
+  <p class="lead">So sieht dich deine Partnerin oder dein Partner in Heartplace.</p>
+
+  <section class="panel profile-avatar" aria-labelledby="avatar-title">
+    <%- include('partials/avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-lg' }) %>
+    <div class="profile-avatar-body">
+      <h2 id="avatar-title">Profilbild</h2>
+      <p class="panel-text">JPG, PNG, WebP oder GIF bis 15 MB. Das Bild wird quadratisch zugeschnitten, Standortdaten werden entfernt.</p>
+      <form method="post" action="/profile/avatar" enctype="multipart/form-data" class="upload-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="file-button">
+          <input type="file" name="avatar" accept="image/*" required data-autosubmit>
+          <span>Bild auswählen</span>
+        </label>
+        <noscript><button class="button button-small" type="submit">Hochladen</button></noscript>
+      </form>
+      <% if (user.avatar_media_id) { %>
+        <form method="post" action="/profile/avatar/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="link-button" type="submit">Profilbild entfernen</button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="about-title">
+    <h2 id="about-title">Über dich</h2>
+    <form method="post" action="/profile" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field<%= errors.displayName ? ' has-error' : '' %>">
+        <span>Anzeigename</span>
+        <input type="text" name="displayName" value="<%= values.displayName %>" maxlength="40" required autocomplete="nickname"
+          <% if (errors.displayName) { %>aria-invalid="true" aria-describedby="err-displayName"<% } %>>
+        <% if (errors.displayName) { %><small id="err-displayName" class="error"><%= errors.displayName %></small><% } %>
+      </label>
+      <label class="field<%= errors.bio ? ' has-error' : '' %>">
+        <span>Bio</span>
+        <textarea name="bio" rows="4" maxlength="<%= bioMax %>" placeholder="Ein paar Worte über dich …"
+          aria-describedby="<%= errors.bio ? 'err-bio' : 'hint-bio' %>" <% if (errors.bio) { %>aria-invalid="true"<% } %>><%= values.bio %></textarea>
+        <% if (errors.bio) { %><small id="err-bio" class="error"><%= errors.bio %></small>
+        <% } else { %><small id="hint-bio" class="hint">Höchstens <%= bioMax %> Zeichen.</small><% } %>
+      </label>
+      <button class="button" type="submit">Speichern</button>
+    </form>
+  </section>
+</main>
+<%- include('partials/foot') %>

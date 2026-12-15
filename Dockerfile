@@ -10,6 +10,9 @@ COPY src ./src
 COPY views ./views
 COPY public ./public
 
+# Upload-Ordner für Fotos (als Volume eingebunden)
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
+
 USER node
 EXPOSE 8098
 

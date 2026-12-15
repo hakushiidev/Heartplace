@@ -1,7 +1,21 @@
 <header class="topbar">
   <%- include('brand') %>
-  <form method="post" action="/logout">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <button class="link-button" type="submit">Abmelden</button>
-  </form>
+  <nav class="mainnav" aria-label="Hauptnavigation">
+    <a href="/" <%- locals.nav === 'home' ? 'aria-current="page"' : '' %>>Start</a>
+  </nav>
+  <details class="usermenu">
+    <summary aria-label="Menü für <%= user.display_name %>">
+      <%- include('avatar', { name: user.display_name, mediaId: user.avatar_media_id, variant: 'avatar-sm' }) %>
+      <span class="usermenu-name"><%= user.display_name %></span>
+    </summary>
+    <div class="usermenu-panel">
+      <a href="/profile">Profil</a>
+      <a href="/settings">Einstellungen</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit">Abmelden</button>
+      </form>
+    </div>
+  </details>
 </header>
+<script src="/app.js" defer></script>

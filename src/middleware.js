@@ -2,18 +2,24 @@
 
 const crypto = require('node:crypto');
 
-/** Stellt für jede Sitzung ein CSRF-Token bereit und prüft es bei POST-Requests. */
-function csrf(req, res, next) {
-  if (!req.session.csrfToken) {
-    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
-  }
-  res.locals.csrfToken = req.session.csrfToken;
+// Adressen, die Datei-Uploads annehmen. Nur dort ist multipart erlaubt; die
+// Route prüft das CSRF-Token dann selbst mit verifyCsrf nach dem Einlesen.
+const multipartRoutes = [];
 
-  if (req.method !== 'POST') return next();
+function allowMultipart(pattern) {
+  multipartRoutes.push(pattern);
+}
 
+function isMultipart(req) {
+  return String(req.headers['content-type'] || '').startsWith('multipart/form-data');
+}
+
+/** Prüft das CSRF-Token aus dem Formular (req.body._csrf). */
+function verifyCsrf(req, res, next) {
   const sent = String(req.body?._csrf ?? '');
-  const expected = req.session.csrfToken;
+  const expected = req.session.csrfToken || '';
   const ok =
+    expected.length > 0 &&
     sent.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(expected));
   if (!ok) {
@@ -25,19 +31,43 @@ function csrf(req, res, next) {
   next();
 }
 
+/**
+ * Stellt für jede Sitzung ein CSRF-Token bereit und prüft es bei POST-Requests.
+ * Datei-Uploads (multipart) prüfen das Token selbst mit verifyCsrf, nachdem
+ * das Formular eingelesen wurde.
+ */
+function csrf(req, res, next) {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  }
+  res.locals.csrfToken = req.session.csrfToken;
+
+  if (req.method !== 'POST') return next();
+  if (isMultipart(req)) {
+    if (multipartRoutes.some((re) => re.test(req.path))) return next();
+    return res.status(415).render('error', {
+      title: 'Nicht unterstützt',
+      message: 'Dieses Formular kann keine Dateien annehmen.',
+    });
+  }
+  verifyCsrf(req, res, next);
+}
+
 /** Lädt den angemeldeten Benutzer (falls vorhanden) in res.locals.user. */
 function loadUser(pool) {
   return async (req, res, next) => {
     res.locals.user = null;
+    res.locals.theme = 'system';
     if (!req.session.userId) return next();
     try {
       const { rows } = await pool.query(
-        'SELECT id, email, display_name, couple_id FROM users WHERE id = $1',
+        'SELECT id, email, display_name, couple_id, bio, avatar_media_id, settings FROM users WHERE id = $1',
         [req.session.userId],
       );
       if (rows[0]) {
         req.user = rows[0];
         res.locals.user = rows[0];
+        res.locals.theme = rows[0].settings?.theme || 'system';
       } else {
         delete req.session.userId;
       }
@@ -80,4 +110,13 @@ function requireGuest(req, res, next) {
   next();
 }
 
-module.exports = { csrf, flash, loadUser, requireAuth, requireGuest, safeReturnTo };
+module.exports = {
+  allowMultipart,
+  csrf,
+  flash,
+  loadUser,
+  requireAuth,
+  requireGuest,
+  safeReturnTo,
+  verifyCsrf,
+};

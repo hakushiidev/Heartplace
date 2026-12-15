@@ -25,6 +25,7 @@ function partnerRouter(pool, { rateLimitMax = 30 } = {}) {
       const invite = partnerInfo ? null : await partner.getActiveInvite(pool, req.user.id);
       res.render('home', {
         title: 'Heartplace',
+        nav: 'home',
         partner: partnerInfo,
         invite: invite && {
           code: partner.formatCode(invite.code),
