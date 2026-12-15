@@ -35,9 +35,10 @@ Beim Start prüft die App, ob alle benötigten Tabellen und Spalten vorhanden un
 für `webuser` lesbar sind. Fehlt etwas, bricht sie mit einer Liste der fehlenden
 Teile ab (sichtbar in `docker compose logs app`).
 
-Läuft Postgres nicht im selben Docker-Netz, muss es auf der NAS-IP lauschen
-(`listen_addresses`) und `pg_hba.conf` muss Verbindungen aus dem Docker-Netz
-(z. B. `172.16.0.0/12`) für `webuser` erlauben.
+Die App hängt im bestehenden Docker-Netzwerk `postgres_database` und erreicht
+Postgres dort über den Containernamen (`DB_HOST` in der `.env`). Die
+`pg_hba.conf` des Postgres-Containers muss Verbindungen aus diesem Netz für
+`webuser` erlauben. Beim offiziellen Postgres-Image ist das standardmäßig so.
 
 ## 2. Konfiguration
 
@@ -52,7 +53,7 @@ openssl rand -hex 48   # Ergebnis als SESSION_SECRET eintragen
 | `SESSION_SECRET` | Zufallswert, mind. 32 Zeichen. Wird er geändert, werden alle abgemeldet |
 | `COOKIE_SECURE` | `true` bei HTTPS über die Domain (Standard). `false` nur zum lokalen Testen über `http://` |
 | `TRUST_PROXY` | Anzahl der Proxies vor der App, hier `1` (VPS) |
-| `DB_HOST` | IP der Datenbank auf dem NAS. **Nicht** `localhost` |
+| `DB_HOST` | Name des Postgres-Containers im Netzwerk `postgres_database`. **Nicht** `localhost` |
 | `DB_PORT` / `DB_NAME` | Standard `5432` / `heartplace_db` |
 | `DB_USER` / `DB_PASSWORD` | `webuser` und dessen Passwort |
 | `DB_SSL` | `true`, falls Postgres SSL erzwingt |
@@ -75,27 +76,30 @@ Prüfen: `curl http://<nas-ip>:3000/healthz` sollte `{"status":"ok"}` liefern.
 
 ### Automatische Updates
 
-Der Container `heartplace-watchtower` ([nickfedor/watchtower](https://github.com/nicholas-fedor/watchtower),
-gepflegter Fork des archivierten containrrr/watchtower) prüft alle 5 Minuten, ob es
-ein neues `latest`-Image gibt. Wenn ja, lädt er es, startet die App damit neu und
-löscht das alte Image. Er fasst nur Container mit dem Label
-`com.centurylinklabs.watchtower.enable=true` an, also keine anderen Container auf dem NAS.
+Der Container `heartplace_updater` (`docker:27-cli`) führt alle 5 Minuten
+`docker compose pull` für die App aus. Gibt es ein neues `latest`-Image, startet er
+nur die App damit neu (`--no-deps`) und räumt alte Images auf. Andere Container
+auf dem NAS fasst er nicht an.
 
 Ablauf eines Updates: Push auf den Standard-Branch → GitHub Actions testet und baut
 → neues `latest` auf ghcr.io → spätestens 5 Minuten später läuft es auf dem NAS.
 Schlagen die Tests fehl, wird kein Image veröffentlicht.
 
-Logs: `sudo docker logs heartplace-watchtower`
+Logs: `sudo docker logs heartplace_updater`
+
+Der Updater liest `compose.yaml` und `.env` aus dem Projektordner (schreibgeschützt
+eingebunden). Änderungen an der `.env` greifen also beim nächsten Durchlauf.
 
 ### Image ist privat?
 
-Das erste von GitHub veröffentlichte Paket kann privat sein. Dann gilt eins von beiden:
+Im Moment ist das Image öffentlich. Wird es privat, einmal auf dem NAS anmelden
+(GitHub-Benutzername und ein Token mit `read:packages`):
 
-- **Öffentlich machen** (einfachste Lösung, der Code ist ohnehin öffentlich): auf GitHub
-  unter Profil → Packages → `heartplace` → Package settings → Change visibility → Public.
-- **Oder anmelden:** `sudo docker login ghcr.io` mit GitHub-Benutzername und einem Token
-  mit `read:packages`. Dem Watchtower dann zusätzlich die Login-Daten geben:
-  `- /root/.docker/config.json:/config.json:ro` unter `volumes`.
+```bash
+sudo docker login ghcr.io
+```
+
+Der Updater bekommt die Login-Daten über `${HOME}/.docker`.
 
 ### Selbst bauen (ohne Registry)
 

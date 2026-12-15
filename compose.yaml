@@ -1,9 +1,9 @@
 name: heartplace
 
 services:
-  app:
+  heartplace:
     image: ghcr.io/hakushiidev/heartplace:latest
-    container_name: heartplace-app
+    container_name: heartplace_app
     restart: unless-stopped
     env_file: .env
     environment:
@@ -12,21 +12,29 @@ services:
     ports:
       # Port auf dem NAS, den der VPS über WireGuard erreicht
       - "${APP_PORT:-3000}:3000"
-    labels:
-      # Nur Container mit diesem Label werden vom Watchtower aktualisiert
-      com.centurylinklabs.watchtower.enable: "true"
+    networks:
+      - default
+      - postgres_database
 
-  # Prüft alle 5 Minuten, ob es ein neues Image gibt, und startet die App
-  # dann mit dem neuen Image neu. Andere Container auf dem NAS bleiben
-  # unberührt (nur Container mit dem Label oben).
-  watchtower:
-    image: nickfedor/watchtower:latest
-    container_name: heartplace-watchtower
+  # Prüft alle 5 Minuten, ob es ein neues Image gibt, und startet Heartplace dann neu
+  updater:
+    image: docker:27-cli
+    container_name: heartplace_updater
     restart: unless-stopped
-    environment:
-      TZ: Europe/Berlin
-      WATCHTOWER_POLL_INTERVAL: 300
-      WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_CLEANUP: "true"
+    working_dir: /project
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/project:ro
+      - ${HOME}/.docker:/root/.docker:ro   # Login-Daten für ghcr.io, falls das Image privat ist
+    command: >
+      sh -c 'while true; do
+        docker compose pull --quiet heartplace && docker compose up -d --no-deps heartplace;
+        docker image prune -f --filter "label=org.opencontainers.image.source" > /dev/null;
+        sleep 300;
+      done'
+
+networks:
+  default: {}
+  # Bestehendes Netzwerk mit dem postgres-Container – nur referenziert
+  postgres_database:
+    external: true
