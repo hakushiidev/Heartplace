@@ -101,6 +101,12 @@ function formatDate(date, { weekday: withWeekday = false, year = true } = {}) {
   return out;
 }
 
+/** Kurz: "Do, 17.12." */
+function formatShort(date) {
+  const [, m, d] = date.split('-').map(Number);
+  return `${WEEKDAYS_SHORT[weekday(date)]}, ${d}.${m}.`;
+}
+
 function formatTime(time) {
   return time ? `${time.slice(0, 5)} Uhr` : '';
 }
@@ -123,6 +129,7 @@ function nextAnniversary(date, from = today()) {
 }
 
 module.exports = {
+  formatShort,
   MONTHS, TZ, WEEKDAYS, WEEKDAYS_SHORT,
   addDays, addMonths, daysInMonth, diffDays, formatDate, formatTime, isDate, isLeapYear,
   isTime, monthLabel, nextAnniversary, nowParts, startOfMonth, startOfWeek, today,

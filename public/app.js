@@ -340,3 +340,6 @@ for (const grid of document.querySelectorAll('[data-dash-sortable]')) {
     }
   });
 }
+
+// Unternavigation: aktiven Punkt sichtbar machen (schmale Bildschirme)
+document.querySelector('.subnav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
