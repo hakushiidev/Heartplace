@@ -1,0 +1,12 @@
+<% if (extra.upcoming.length) { %>
+  <section class="detail-section">
+    <h2>Nächste Termine</h2>
+    <ul class="plain-list">
+      <% for (const d of extra.upcoming) { %>
+        <li><a href="/calendar?view=day&date=<%= d %>"><%= formatDate(d, { weekday: true }) %></a></li>
+      <% } %>
+    </ul>
+  </section>
+<% } else if (item.recurrence === 'none') { %>
+  <p><a href="/calendar?date=<%= item.start_date %>">Im Kalender anzeigen →</a></p>
+<% } %>

@@ -114,6 +114,8 @@
       </section>
     <% } %>
 
+    <% if (comments) { %><%- include('../partials/comments', { comments, commentPath: `${def.path}/${item.id}` }) %><% } %>
+
     <footer class="detail-foot">
       <p class="muted">
         Erstellt von <%= own ? 'dir' : item.creator_name %> am <%= formatDate(item.created_at) %>

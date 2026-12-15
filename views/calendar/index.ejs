@@ -1,0 +1,83 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Kalender</h1>
+      <p class="lead">Termine, Date Nights, Geburtstage und Jahrestage.</p>
+    </div>
+    <div class="page-actions">
+      <a class="button button-ghost" href="/calendar/events">Alle Termine</a>
+      <a class="button" href="/calendar/events/new?start_date=<%= view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? date.slice(0, 8) + '01' : date %>">Neuer Termin</a>
+    </div>
+  </div>
+
+  <div class="cal-toolbar">
+    <nav class="cal-nav" aria-label="Zeitraum wechseln">
+      <a class="button button-small button-secondary" href="/calendar?view=<%= view %>&date=<%= prev %>" aria-label="Zurück">←</a>
+      <a class="button button-small button-secondary" href="/calendar?view=<%= view %>">Heute</a>
+      <a class="button button-small button-secondary" href="/calendar?view=<%= view %>&date=<%= next %>" aria-label="Weiter">→</a>
+    </nav>
+    <h2 class="cal-label" aria-live="polite"><%= label %></h2>
+    <nav class="segmented" aria-label="Ansicht">
+      <% for (const [v, l] of [['month', 'Monat'], ['week', 'Woche'], ['day', 'Tag']]) { %>
+        <a class="segment" href="/calendar?view=<%= v %>&date=<%= date %>" aria-current="<%= view === v ? 'page' : 'false' %>"><%= l %></a>
+      <% } %>
+    </nav>
+  </div>
+
+  <% const entry = (i) => { %>
+    <% if (i.url) { %><a class="cal-entry cat-<%= i.category %>" href="<%= i.url %>"><% } else { %><span class="cal-entry cat-<%= i.category %>"><% } %>
+      <% if (i.start) { %><span class="cal-time"><%= i.start %></span><% } %>
+      <span class="cal-title"><%= i.title %></span>
+      <% if (i.recurring) { %><span class="visually-hidden">(wiederholt sich)</span><% } %>
+    <% if (i.url) { %></a><% } else { %></span><% } %>
+  <% }; %>
+
+  <% if (view === 'month') { %>
+    <div class="cal-month" role="grid" aria-label="<%= label %>">
+      <div class="cal-row cal-head" role="row">
+        <% for (const w of weekdays) { %><div role="columnheader"><%= w %></div><% } %>
+      </div>
+      <% for (let r = 0; r < days.length; r += 7) { %>
+        <div class="cal-row" role="row">
+          <% for (const d of days.slice(r, r + 7)) { %>
+            <div class="cal-cell<%= d.inMonth ? '' : ' is-out' %><%= d.date === today ? ' is-today' : '' %>" role="gridcell">
+              <a class="cal-day" href="/calendar?view=day&date=<%= d.date %>" aria-label="<%= formatDate(d.date, { weekday: true }) %><%= d.items.length ? `, ${d.items.length} ${d.items.length === 1 ? 'Eintrag' : 'Einträge'}` : '' %>"><%= Number(d.date.slice(8)) %></a>
+              <% for (const i of d.items.slice(0, 3)) { entry(i); } %>
+              <% if (d.items.length > 3) { %><a class="cal-more" href="/calendar?view=day&date=<%= d.date %>">+<%= d.items.length - 3 %> weitere</a><% } %>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+    <%# Auf schmalen Bildschirmen zusätzlich als Liste %>
+    <ol class="cal-agenda cal-agenda-mobile">
+      <% for (const d of days.filter((x) => x.inMonth && x.items.length)) { %>
+        <li>
+          <a class="cal-agenda-day<%= d.date === today ? ' is-today' : '' %>" href="/calendar?view=day&date=<%= d.date %>"><%= formatDate(d.date, { weekday: true, year: false }) %></a>
+          <div class="cal-agenda-items"><% for (const i of d.items) { entry(i); } %></div>
+        </li>
+      <% } %>
+    </ol>
+  <% } else { %>
+    <ol class="cal-agenda">
+      <% for (const d of days) { %>
+        <li class="<%= d.date === today ? 'is-today' : '' %>">
+          <a class="cal-agenda-day" href="/calendar?view=day&date=<%= d.date %>"><%= formatDate(d.date, { weekday: true, year: false }) %></a>
+          <div class="cal-agenda-items">
+            <% if (!d.items.length) { %><span class="muted small">Nichts geplant</span><% } %>
+            <% for (const i of d.items) { entry(i); } %>
+            <a class="quiet-link small" href="/calendar/events/new?start_date=<%= d.date %>">+ Termin</a>
+          </div>
+        </li>
+      <% } %>
+    </ol>
+  <% } %>
+
+  <ul class="cal-legend" aria-label="Kategorien">
+    <% for (const c of categories) { %><li><span class="cal-swatch cat-<%= c.value %>" aria-hidden="true"></span><%= c.label %></li><% } %>
+  </ul>
+</main>
+<%- include('../partials/foot') %>

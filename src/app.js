@@ -13,6 +13,7 @@ const { hubRouter } = require('./routes/hubs');
 const { tripExtras } = require('./routes/trips');
 const { photosRouter } = require('./routes/photos');
 const { memoriesRouter } = require('./routes/memories');
+const { calendarRouter, eventExtras, reminders } = require('./routes/calendar');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
 const { SECTIONS, locate } = require('./sections');
@@ -20,7 +21,7 @@ const time = require('./time');
 
 function createApp({ pool, config, rateLimitMax }) {
   const app = express();
-  const extras = { trips: tripExtras };
+  const extras = { trips: tripExtras, events: eventExtras };
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -83,6 +84,7 @@ function createApp({ pool, config, rateLimitMax }) {
     res.locals.partner = res.locals.partner || null;
     next();
   });
+  app.use(reminders(pool));
 
   app.use(authRouter(pool, { rateLimitMax }));
 
@@ -91,6 +93,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(hubRouter(pool));
   app.use(photosRouter(pool, { uploadDir: config.uploadDir }));
   app.use(memoriesRouter(pool, { uploadDir: config.uploadDir }));
+  app.use(calendarRouter(pool));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

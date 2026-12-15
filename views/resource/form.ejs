@@ -54,7 +54,7 @@
             <textarea id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || (f.type === 'lines' ? 6 : 4) %>" <%- aria %>><%= v %></textarea>
           <% } else if (['select', 'priority', 'user'].includes(f.type)) { %>
             <select id="<%= id %>" name="<%= f.name %>" <%- aria %>>
-              <% if (!f.statusField && f.type !== 'priority') { %><option value=""><%= f.emptyLabel || 'Keine Angabe' %></option><% } %>
+              <% if (!f.statusField && !f.fallback && f.type !== 'priority') { %><option value=""><%= f.emptyLabel || 'Keine Angabe' %></option><% } %>
               <% for (const o of fieldsHelper.optionsFor(f, ctx)) { %>
                 <option value="<%= o.value %>" <%= String(v) === o.value ? 'selected' : '' %>><%= o.label %></option>
               <% } %>

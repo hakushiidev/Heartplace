@@ -26,13 +26,51 @@ const CATEGORIES = {
     ['fruehstueck', 'Frühstück'], ['hauptgericht', 'Hauptgericht'], ['vegetarisch', 'Vegetarisch'], ['suppe', 'Suppe'],
     ['salat', 'Salat'], ['dessert', 'Dessert'], ['backen', 'Backen'], ['getraenke', 'Getränke'], ['sonstiges', 'Sonstiges'],
   ),
+  events: opt(
+    ['termin', 'Termin'], ['date_night', 'Date Night'], ['geburtstag', 'Geburtstag'], ['jahrestag', 'Jahrestag'],
+    ['veranstaltung', 'Veranstaltung'],
+  ),
   occasions: opt(
     ['geburtstag', 'Geburtstag'], ['jahrestag', 'Jahrestag'], ['weihnachten', 'Weihnachten'], ['valentinstag', 'Valentinstag'],
     ['einfach-so', 'Einfach so'], ['sonstiges', 'Sonstiges'],
   ),
 };
 
+const RECURRENCE = opt(
+  ['none', 'Einmalig'], ['daily', 'Täglich'], ['weekly', 'Wöchentlich'], ['monthly', 'Monatlich'], ['yearly', 'Jährlich'],
+);
+const REMINDERS = opt(
+  ['0', 'Zum Beginn'], ['15', '15 Minuten vorher'], ['60', '1 Stunde vorher'], ['180', '3 Stunden vorher'],
+  ['1440', '1 Tag vorher'], ['10080', '1 Woche vorher'],
+);
+
 const definitions = [
+  {
+    key: 'events',
+    table: 'events',
+    path: '/calendar/events',
+    section: 'planner',
+    title: 'Termine',
+    singular: 'Termin',
+    newLabel: 'Neuer Termin',
+    description: 'Alle Termine als Liste. Die Kalenderansicht findest du unter „Kalender“.',
+    emptyText: 'Noch keine Termine.',
+    visibility: true,
+    comments: true,
+    showExtra: 'calendar/event-extra',
+    order: 't.start_date DESC, t.start_time NULLS FIRST',
+    fields: [
+      { name: 'title', label: 'Titel', type: 'text', required: true, max: 160 },
+      { name: 'category', label: 'Kategorie', type: 'select', options: CATEGORIES.events, fallback: 'termin', filter: true, badge: true },
+      { name: 'start_date', label: 'Datum', type: 'date', required: true, defaultToday: true, list: true },
+      { name: 'start_time', label: 'Beginn', type: 'time', list: true, hint: 'Leer lassen für ganztägig.' },
+      { name: 'end_time', label: 'Ende', type: 'time', minField: 'start_time', minMessage: 'Das Ende liegt vor dem Beginn.' },
+      { name: 'recurrence', label: 'Wiederholung', type: 'select', options: RECURRENCE, fallback: 'none', hideValue: 'none' },
+      { name: 'recurrence_until', label: 'Wiederholen bis', type: 'date', minField: 'start_date', hint: 'Optional.' },
+      { name: 'reminder_minutes', label: 'Erinnerung', type: 'select', options: REMINDERS, emptyLabel: 'Keine Erinnerung' },
+      { name: 'description', label: 'Beschreibung', type: 'textarea', max: 5000 },
+    ],
+  },
   {
     key: 'memories',
     table: 'memories',
@@ -274,4 +312,4 @@ for (const d of definitions) {
   for (const f of d.fields) if (f.statusField) f.options = d.status.options;
 }
 
-module.exports = { CATEGORIES, PRIORITY, definitions };
+module.exports = { CATEGORIES, PRIORITY, RECURRENCE, REMINDERS, definitions };

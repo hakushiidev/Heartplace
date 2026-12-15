@@ -7,6 +7,7 @@ const media = require('../media');
 const time = require('../time');
 const { normalizeVisibility, VISIBILITY_LABELS } = require('../visibility');
 const fields = require('./fields');
+const { commentRoutes, deleteComments, loadComments } = require('../comments');
 
 const IMAGE_SIZES = [400, 1600];
 const MAX_IMAGES = 20;
@@ -116,6 +117,8 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
       if (f.defaultPartner && res.locals.partner) values[f.name] = String(res.locals.partner.id);
       if (f.statusField) values[f.name] = def.status.options[0].value;
       if (f.type === 'priority') values[f.name] = '2';
+      if (f.fallback) values[f.name] = f.fallback;
+      if (f.name in req.query && f.type === 'date' && time.isDate(String(req.query[f.name]))) values[f.name] = req.query[f.name];
     }
     return values;
   }
@@ -276,7 +279,8 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
       if (!item) return next();
       const images = (await loadAttachments([item.id])).get(String(item.id)) || [];
       const extra = extras.load ? await extras.load(pool, item, req) : {};
-      res.render('resource/show', { title: item.title, item, images, extra });
+      const comments = def.comments ? await loadComments(pool, def.key, item.id) : null;
+      res.render('resource/show', { title: item.title, item, images, extra, comments });
     } catch (err) {
       next(err);
     }
@@ -395,7 +399,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
       const mediaIds = await itemMediaIds(item.id);
       await pool.query(`DELETE FROM ${T} WHERE id = $1`, [item.id]);
       await pool.query('DELETE FROM attachments WHERE resource = $1 AND item_id = $2', [def.key, item.id]);
-      await pool.query('DELETE FROM comments WHERE resource = $1 AND item_id = $2', [def.key, item.id]);
+      await deleteComments(pool, def.key, item.id);
       await media.deleteMediaByIds(pool, uploadDir, mediaIds);
       req.flash('info', `${def.singular} gelöscht.`);
       res.redirect(base);
@@ -474,6 +478,7 @@ function resourceRouter(pool, def, { uploadDir, extras = {} }) {
     });
   }
 
+  if (def.comments) commentRoutes(router, { pool, path: base, resource: def.key, loadItem });
   if (extras.routes) extras.routes(router, { pool, def, loadItem, uploadDir });
 
   return router;

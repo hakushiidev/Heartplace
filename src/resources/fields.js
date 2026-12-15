@@ -78,6 +78,8 @@ function parseForm(def, body, ctx) {
         const options = optionsFor(field, ctx);
         if (str && options.some((o) => o.value === str)) {
           values[field.name] = field.type === 'priority' ? Number(str) : str;
+        } else if (field.fallback) {
+          values[field.name] = field.fallback;
         } else if (field.statusField) {
           values[field.name] = def.status.options[0].value;
         } else if (field.type === 'priority') {
@@ -106,7 +108,7 @@ function parseForm(def, body, ctx) {
   // Bis-Datum nicht vor Von-Datum
   for (const field of def.fields) {
     if (field.minField && values[field.name] && values[field.minField] && values[field.name] < values[field.minField]) {
-      errors[field.name] = 'Das Enddatum liegt vor dem Startdatum.';
+      errors[field.name] = field.minMessage || 'Das Enddatum liegt vor dem Startdatum.';
     }
   }
 
@@ -134,13 +136,14 @@ function formatMoney(v) {
 /** Lesbare Darstellung eines Feldwerts (für Liste und Detailseite). */
 function display(field, value, ctx) {
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return '';
+  if (field.hideValue !== undefined && String(value) === field.hideValue) return '';
   switch (field.type) {
     case 'date': return time.formatDate(value);
     case 'time': return time.formatTime(String(value));
     case 'money': return formatMoney(value);
     case 'number': return `${value}${field.suffix ? ` ${field.suffix}` : ''}`;
     case 'priority': return `Priorität: ${PRIORITY.find((p) => p.value === String(value))?.label || value}`;
-    case 'select': return (field.options || []).find((o) => o.value === value)?.label || value;
+    case 'select': return (field.options || []).find((o) => o.value === String(value))?.label || String(value);
     case 'user': return ctx.members.find((m) => m.id === String(value))?.label.replace(/^Ich \(.*\)$/, 'Ich') || '';
     case 'url': {
       try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return value; }
