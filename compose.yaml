@@ -1,0 +1,36 @@
+name: heartspace
+
+services:
+  app:
+    build: .
+    image: heartspace:latest
+    container_name: heartspace-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      # Port auf dem NAS, den der VPS über WireGuard erreicht
+      - "${APP_PORT:-3000}:3000"
+
+  # Optional: eigene Postgres-Instanz in diesem Stack.
+  # Nur nötig, wenn noch keine Datenbank auf dem NAS läuft.
+  # Starten mit:  docker compose --profile db up -d
+  # Dann in der .env DB_HOST=db setzen.
+  db:
+    profiles: ["db"]
+    image: postgres:16-alpine
+    container_name: heartspace-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

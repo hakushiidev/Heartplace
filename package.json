@@ -1,0 +1,40 @@
+{
+  "name": "heartspace",
+  "version": "0.1.0",
+  "description": "Heartspace – Beziehungs-Web-App",
+  "main": "src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakushiidev/Heartspace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hakushiidev/Heartspace/issues"
+  },
+  "homepage": "https://github.com/hakushiidev/Heartspace#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "connect-pg-simple": "^10.0.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  }
+}

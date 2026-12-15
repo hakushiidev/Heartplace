@@ -1,0 +1,77 @@
+'use strict';
+
+const path = require('node:path');
+const express = require('express');
+const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+const helmet = require('helmet');
+const { csrf, loadUser, requireAuth } = require('./middleware');
+const { authRouter } = require('./routes/auth');
+
+function createApp({ pool, config, rateLimitMax }) {
+  const app = express();
+
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, '..', 'views'));
+  app.set('trust proxy', config.trustProxy);
+  app.disable('x-powered-by');
+
+  app.use(helmet());
+  app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+  app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+
+  app.get('/healthz', async (req, res) => {
+    try {
+      await pool.query('SELECT 1');
+      res.json({ status: 'ok' });
+    } catch {
+      res.status(503).json({ status: 'db_unavailable' });
+    }
+  });
+
+  app.use(
+    session({
+      name: 'heartspace.sid',
+      store: new PgSession({ pool, tableName: 'user_sessions', pruneSessionInterval: 60 * 15 }),
+      secret: config.sessionSecret,
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: config.cookieSecure,
+        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 Tage
+      },
+    }),
+  );
+
+  app.use(csrf);
+  app.use(loadUser(pool));
+
+  app.use(authRouter(pool, { rateLimitMax }));
+
+  app.get('/', requireAuth, (req, res) => {
+    res.render('home', { title: 'Heartspace' });
+  });
+
+  app.use((req, res) => {
+    res.status(404).render('error', {
+      title: 'Nicht gefunden',
+      message: 'Diese Seite gibt es leider nicht.',
+    });
+  });
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).render('error', {
+      title: 'Etwas ist schiefgelaufen',
+      message: 'Bitte versuche es gleich noch einmal.',
+    });
+  });
+
+  return app;
+}
+
+module.exports = { createApp };

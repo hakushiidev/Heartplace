@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<main class="auth">
+  <section class="auth-card">
+    <%- include('partials/brand') %>
+    <h1>Schön, dass du da bist.</h1>
+    <p class="lead">Melde dich an, um zu eurem gemeinsamen Raum zu gelangen.</p>
+
+    <% if (error) { %>
+      <p class="alert" role="alert"><%= error %></p>
+    <% } %>
+
+    <form method="post" action="/login" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field">
+        <span>E-Mail</span>
+        <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" required autofocus>
+      </label>
+      <label class="field">
+        <span>Passwort</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="button" type="submit">Anmelden</button>
+    </form>
+
+    <p class="switch">Noch kein Konto? <a href="/register">Jetzt registrieren</a></p>
+  </section>
+</main>
+<%- include('partials/foot') %>

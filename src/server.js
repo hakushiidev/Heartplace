@@ -1,0 +1,29 @@
+'use strict';
+
+const { loadConfig } = require('./config');
+const { createPool } = require('./db');
+const { migrate } = require('./migrate');
+const { createApp } = require('./app');
+
+async function main() {
+  const config = loadConfig();
+  const pool = createPool(config.db);
+
+  await migrate(pool);
+
+  const app = createApp({ pool, config });
+  const server = app.listen(config.port, () => {
+    console.log(`Heartspace läuft auf Port ${config.port}`);
+  });
+
+  const shutdown = () => {
+    server.close(() => pool.end().then(() => process.exit(0)));
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+main().catch((err) => {
+  console.error('Start fehlgeschlagen:', err.message);
+  process.exit(1);
+});

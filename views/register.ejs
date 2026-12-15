@@ -1,0 +1,47 @@
+<%- include('partials/head') %>
+<main class="auth">
+  <section class="auth-card">
+    <%- include('partials/brand') %>
+    <h1>Euer Raum beginnt hier.</h1>
+    <p class="lead">Leg dein Konto an. Deine:n Partner:in kannst du später einladen.</p>
+
+    <form method="post" action="/register" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <label class="field<%= errors.displayName ? ' has-error' : '' %>">
+        <span>Wie sollen wir dich nennen?</span>
+        <input type="text" name="displayName" value="<%= values.displayName || '' %>" autocomplete="nickname" maxlength="40" required autofocus
+          <% if (errors.displayName) { %>aria-invalid="true" aria-describedby="err-displayName"<% } %>>
+        <% if (errors.displayName) { %><small id="err-displayName" class="error"><%= errors.displayName %></small><% } %>
+      </label>
+
+      <label class="field<%= errors.email ? ' has-error' : '' %>">
+        <span>E-Mail</span>
+        <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" required
+          <% if (errors.email) { %>aria-invalid="true" aria-describedby="err-email"<% } %>>
+        <% if (errors.email) { %><small id="err-email" class="error"><%= errors.email %></small><% } %>
+      </label>
+
+      <label class="field<%= errors.password ? ' has-error' : '' %>">
+        <span>Passwort</span>
+        <input type="password" name="password" autocomplete="new-password" minlength="10" required
+          aria-describedby="<%= errors.password ? 'err-password' : 'hint-password' %>"
+          <% if (errors.password) { %>aria-invalid="true"<% } %>>
+        <% if (errors.password) { %><small id="err-password" class="error"><%= errors.password %></small>
+        <% } else { %><small id="hint-password" class="hint">Mindestens 10 Zeichen.</small><% } %>
+      </label>
+
+      <label class="field<%= errors.passwordConfirm ? ' has-error' : '' %>">
+        <span>Passwort wiederholen</span>
+        <input type="password" name="passwordConfirm" autocomplete="new-password" required
+          <% if (errors.passwordConfirm) { %>aria-invalid="true" aria-describedby="err-passwordConfirm"<% } %>>
+        <% if (errors.passwordConfirm) { %><small id="err-passwordConfirm" class="error"><%= errors.passwordConfirm %></small><% } %>
+      </label>
+
+      <button class="button" type="submit">Konto erstellen</button>
+    </form>
+
+    <p class="switch">Schon registriert? <a href="/login">Zur Anmeldung</a></p>
+  </section>
+</main>
+<%- include('partials/foot') %>

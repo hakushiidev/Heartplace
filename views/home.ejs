@@ -1,0 +1,13 @@
+<%- include('partials/head') %>
+<header class="topbar">
+  <%- include('partials/brand') %>
+  <form method="post" action="/logout">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="link-button" type="submit">Abmelden</button>
+  </form>
+</header>
+<main class="home">
+  <h1>Hallo, <%= user.display_name %>.</h1>
+  <p class="lead">Du bist angemeldet. Hier entsteht bald euer gemeinsamer Raum.</p>
+</main>
+<%- include('partials/foot') %>
