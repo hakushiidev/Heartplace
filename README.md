@@ -57,6 +57,7 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 | `007_planner.sql` | Kalender, Dates, Bucket List, Wunschliste, Einkauf, Aufgaben, Geschenke |
 | `008_trips_notes_recipes.sql` | Reisen, Notizen, Rezepte |
 | `009_dashboard.sql` | Dashboard-Anordnung, Stimmung, Liebesnachrichten, Tagesfrage |
+| `010_account_delete.sql` | Erlaubt das Löschen des eigenen Kontos |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb

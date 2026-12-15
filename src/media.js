@@ -219,6 +219,7 @@ module.exports = {
   checkUploadDir,
   deleteMedia,
   deleteMediaByIds,
+  removeFiles,
   filesOf,
   setVisibility,
   takenAt,

@@ -1409,3 +1409,7 @@ a.cal-entry:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   .reminders { padding: 0 0.75rem; }
   .page { padding-left: 0.9rem; padding-right: 0.9rem; }
 }
+
+.panel-danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.panel-danger p { margin: 0; }
+.panel-danger .plain-list { display: grid; gap: 0.4rem; }

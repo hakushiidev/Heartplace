@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const { allowMultipart, requireAuth, verifyCsrf } = require('../middleware');
 const { limiter } = require('../rate-limit');
 const media = require('../media');
+const partner = require('../partner');
 
 const BIO_MAX = 300;
 const THEMES = ['system', 'light', 'dark'];
@@ -169,6 +170,49 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
       );
       req.flash('success', 'Dein Passwort wurde geändert. Andere Geräte wurden abgemeldet.');
       res.redirect('/settings');
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---------- Konto löschen ----------
+  router.get('/settings/delete', (req, res) => {
+    res.render('account-delete', { title: 'Konto löschen', error: null });
+  });
+
+  router.post('/settings/delete', sensitiveLimiter, async (req, res, next) => {
+    try {
+      const { rows } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+      const ok = await bcrypt.compare(String(req.body.password ?? ''), rows[0].password_hash);
+      if (!ok || req.body.confirm !== 'on') {
+        return res.status(400).render('account-delete', {
+          title: 'Konto löschen',
+          error: ok ? 'Bitte bestätige, dass du dein Konto endgültig löschen willst.' : 'Das Passwort stimmt nicht.',
+        });
+      }
+
+      // Ohne db/010 darf webuser keine Benutzer löschen: dann nichts anfassen
+      const { rows: [perm] } = await pool.query("SELECT has_table_privilege('users', 'DELETE') AS ok");
+      if (!perm.ok) {
+        return res.status(503).render('account-delete', {
+          title: 'Konto löschen',
+          error: 'Das Löschen ist auf diesem Server noch nicht freigeschaltet (db/010_account_delete.sql fehlt). Bitte wende dich an den Admin.',
+        });
+      }
+
+      // Partner-Verbindung lösen; die Inhalte des Partners bleiben erhalten
+      await partner.disconnect(pool, req.user);
+      const { rows: files } = await pool.query('SELECT storage_key, variants FROM media WHERE owner_id = $1', [req.user.id]);
+      await pool.query("DELETE FROM user_sessions WHERE sess->>'userId' = $1", [String(req.user.id)]);
+      // Eigene Inhalte, Bilder, Kommentare usw. werden per ON DELETE CASCADE mitgelöscht
+      await pool.query('DELETE FROM users WHERE id = $1', [req.user.id]);
+      await media.removeFiles(uploadDir, files);
+
+      req.session.regenerate((err) => {
+        if (err) return next(err);
+        req.flash('success', 'Dein Konto und alle deine Inhalte wurden gelöscht.');
+        res.redirect('/login');
+      });
     } catch (err) {
       next(err);
     }

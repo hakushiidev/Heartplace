@@ -5,6 +5,7 @@
     <h1>Schön, dass du da bist.</h1>
     <p class="lead">Melde dich an, um zu eurem gemeinsamen Raum zu gelangen.</p>
 
+    <%- include('partials/flash') %>
     <% if (error) { %>
       <p class="alert" role="alert"><%= error %></p>
     <% } %>

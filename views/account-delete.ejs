@@ -1,0 +1,35 @@
+<%- include('partials/head') %>
+<%- include('partials/topbar') %>
+<main class="page">
+  <%- include('partials/flash') %>
+  <p class="backlink"><a href="/settings">← Einstellungen</a></p>
+  <h1>Konto löschen</h1>
+  <section class="panel panel-danger" aria-labelledby="what-title">
+    <h2 id="what-title">Das passiert</h2>
+    <ul class="plain-list">
+      <li>Dein Konto wird sofort und endgültig gelöscht. Das lässt sich nicht rückgängig machen.</li>
+      <li>Alles, was <strong>du</strong> angelegt hast, wird gelöscht: Fotos, Alben, Momente, Termine, Listeneinträge, Notizen, Rezepte, Zeitkapseln, Kommentare und Nachrichten.</li>
+      <% if (user.couple_id) { %>
+        <li>Die Verbindung zu deiner Partnerin oder deinem Partner wird getrennt. Was sie oder er angelegt hat, bleibt dort erhalten.</li>
+      <% } %>
+      <li>Du wirst auf allen Geräten abgemeldet.</li>
+    </ul>
+  </section>
+  <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
+  <form class="panel" method="post" action="/settings/delete" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field">
+      <span>Dein Passwort zur Bestätigung</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="confirm" required>
+      <span>Ja, ich möchte mein Konto und alle meine Inhalte endgültig löschen.</span>
+    </label>
+    <div class="form-actions">
+      <button class="button button-danger" type="submit">Konto endgültig löschen</button>
+      <a class="button button-secondary" href="/settings">Abbrechen</a>
+    </div>
+  </form>
+</main>
+<%- include('partials/foot') %>

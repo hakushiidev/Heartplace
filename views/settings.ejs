@@ -44,5 +44,18 @@
       <button class="button button-secondary" type="submit">Passwort ändern</button>
     </form>
   </section>
+  <% if (user.couple_id) { %>
+    <section class="panel" aria-labelledby="couple-title">
+      <h2 id="couple-title">Partner-Verbindung</h2>
+      <p class="panel-text">Jahrestag eintragen oder die Verbindung trennen. Beim Trennen bleiben alle Inhalte erhalten.</p>
+      <p><a href="/couple">Zu „Unser Paar“ →</a></p>
+    </section>
+  <% } %>
+
+  <section class="panel panel-danger" aria-labelledby="delete-title">
+    <h2 id="delete-title">Konto löschen</h2>
+    <p class="panel-text">Löscht dein Konto und alles, was du angelegt hast – endgültig.</p>
+    <p><a class="button button-small button-danger" href="/settings/delete">Konto löschen …</a></p>
+  </section>
 </main>
 <%- include('partials/foot') %>
