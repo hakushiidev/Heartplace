@@ -1,6 +1,22 @@
 # Heartplace
 
-Beziehungs-Web-App. Aktueller Stand: Registrierung, Anmeldung und Abmeldung.
+Beziehungs-Web-App für Paare.
+
+**Funktionen**
+
+- **Start (Dashboard):** Zusammen-seit-Zähler, Countdown zu Jahrestag und
+  Geburtstagen, Paarfoto, Frage des Tages, Stimmung, nächstes Date, letzte
+  Erinnerungen, Liebesnachrichten, Bucket-List-Fortschritt, Statistik,
+  Kalendervorschau, Gedanke des Tages. Jede Person ordnet ihre Widgets selbst
+  an (verschieben, Größe, ausblenden, entfernen, hinzufügen, einstellen).
+- **Erinnerungen:** Fotogalerie mit Alben, Kommentaren, Favoriten, Lightbox und
+  Slideshow · Momente · Timeline · An diesem Tag · Zeitkapseln
+- **Planer:** Kalender (Monat/Woche/Tag, Wiederholungen, Erinnerungen) · Dates
+  · Bucket List · Wunschliste · Einkaufsliste (live) · Aufgaben · Reisen mit
+  Reiseplan und Packliste · Geschenke · Notizen · Rezepte
+- **Sichtbarkeit** pro Eintrag: *Gemeinsam*, *Privat* (nur du) oder
+  *Überraschung* (nur du, bis du es freigibst)
+- Partner-Verbindung per Einladungscode, Profil, Hell/Dunkel-Modus
 
 **Stack:** Node.js 22 (Express 5, EJS), PostgreSQL, Docker.
 
@@ -35,6 +51,12 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 | `001_init.sql` | Benutzer und Sitzungen |
 | `002_partner.sql` | Partner-Verbindung (Paare, Einladungscodes) |
 | `003_profile_media.sql` | Profil (Bio, Profilbild), Einstellungen, Bilder, Sichtbarkeit |
+| `004_shared.sql` | Paare bleiben beim Trennen erhalten, Jahrestag, Bildanhänge, Kommentare |
+| `005_photos.sql` | Fotogalerie und Alben |
+| `006_memories.sql` | Momente und Zeitkapseln |
+| `007_planner.sql` | Kalender, Dates, Bucket List, Wunschliste, Einkauf, Aufgaben, Geschenke |
+| `008_trips_notes_recipes.sql` | Reisen, Notizen, Rezepte |
+| `009_dashboard.sql` | Dashboard-Anordnung, Stimmung, Liebesnachrichten, Tagesfrage |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb
@@ -156,8 +178,17 @@ location / {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 300m;          # Foto-Upload: bis zu 20 Bilder à 15 MB
+    proxy_read_timeout 1h;              # Live-Einkaufsliste (Server-Sent Events)
 }
 ```
+
+Die Einkaufsliste hält eine offene Verbindung (Server-Sent Events). Die App
+sendet dafür `X-Accel-Buffering: no`, nginx puffert dann nicht. Andere Proxys
+dürfen `text/event-stream` ebenfalls nicht puffern.
+
+Zeitangaben (Kalender, Erinnerungen, „An diesem Tag“) richten sich nach
+`APP_TIMEZONE` (Standard `Europe/Berlin`).
 
 ## Entwicklung
 
@@ -173,7 +204,7 @@ Tests auch, ob die vergebenen Rechte reichen. Konfiguriert wird das über
 `TEST_DB_ADMIN_PASSWORD`, `TEST_DB_USER` und `TEST_DB_PASSWORD`.
 **Achtung:** Die Tabellen der Test-Datenbank werden dabei gelöscht.
 
-## Sicherheit (Stand jetzt)
+## Sicherheit
 
 - Passwörter werden mit bcrypt gehasht (Kostenfaktor 12)
 - Sitzungen liegen in PostgreSQL und laufen über ein `httpOnly`-Cookie mit `SameSite=Lax`
