@@ -1,0 +1,125 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1><%= def.title %></h1>
+      <p class="lead"><%= def.description %></p>
+    </div>
+    <div class="page-actions">
+      <% if (def.random) { %><a class="button button-ghost" href="<%= def.path %>/random"><%= def.random.label %></a><% } %>
+      <a class="button" href="<%= def.path %>/new"><%= def.newLabel %></a>
+    </div>
+  </div>
+
+  <% if (progress) { const pct = progress.total ? Math.round(progress.done / progress.total * 100) : 0; %>
+    <div class="progress-card">
+      <div class="progress-text"><strong><%= progress.done %> von <%= progress.total %></strong> erledigt</div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= pct %>" aria-label="Fortschritt">
+        <span style="width: <%= pct %>%"></span>
+      </div>
+      <div class="progress-pct"><%= pct %> %</div>
+    </div>
+  <% } %>
+
+  <% if (def.archive) { %>
+    <div class="tabs" role="tablist">
+      <a href="<%= def.path %>" class="tab" <%- view === 'active' && !filters.status ? 'aria-current="page"' : '' %>>Aktuell</a>
+      <a href="<%= def.path %>?view=archive" class="tab" <%- view === 'archive' ? 'aria-current="page"' : '' %>><%= def.archive.label %></a>
+    </div>
+  <% } %>
+
+  <form class="filterbar" method="get" action="<%= def.path %>">
+    <% if (view === 'archive') { %><input type="hidden" name="view" value="archive"><% } %>
+    <label class="filter-search">
+      <span class="visually-hidden">Suchen</span>
+      <input type="search" name="q" value="<%= filters.q || '' %>" placeholder="Suchen …">
+    </label>
+    <% for (const f of def.fields.filter((x) => x.filter)) { %>
+      <label>
+        <span class="visually-hidden"><%= f.label %></span>
+        <select name="<%= f.name %>">
+          <option value=""><%= f.label %>: alle</option>
+          <% for (const o of fieldsHelper.optionsFor(f, ctx)) { %>
+            <option value="<%= o.value %>" <%= filters[f.name] === o.value ? 'selected' : '' %>><%= o.label %></option>
+          <% } %>
+        </select>
+      </label>
+    <% } %>
+    <% if (def.favorite) { %>
+      <label class="check">
+        <input type="checkbox" name="favorite" value="1" <%= filters.favorite ? 'checked' : '' %>>
+        <span>Nur Favoriten</span>
+      </label>
+    <% } %>
+    <button class="button button-small button-secondary" type="submit">Filtern</button>
+    <% if (Object.keys(filters).length) { %><a class="quiet-link" href="<%= def.path %><%= view === 'archive' ? '?view=archive' : '' %>">Zurücksetzen</a><% } %>
+  </form>
+
+  <% if (!items.length) { %>
+    <div class="empty">
+      <p><%= Object.keys(filters).length ? 'Nichts gefunden. Probier andere Filter.' : def.emptyText %></p>
+      <% if (!Object.keys(filters).length) { %><a class="button" href="<%= def.path %>/new"><%= def.newLabel %></a><% } %>
+    </div>
+  <% } else { %>
+    <ul class="cards">
+      <% for (const item of items) {
+           const imgField = def.fields.find((f) => f.type === 'image');
+           const thumb = imgField ? item[imgField.name] : (attachments.get(String(item.id)) || [])[0];
+           const done = def.status && item[def.status.field] === def.status.done; %>
+        <li class="card<%= done ? ' is-done' : '' %>">
+          <% if (thumb) { %>
+            <a class="card-media" href="<%= def.path %>/<%= item.id %>" tabindex="-1" aria-hidden="true">
+              <img src="/media/<%= thumb %>/400" alt="" loading="lazy">
+            </a>
+          <% } %>
+          <div class="card-body">
+            <div class="card-top">
+              <h2 class="card-title"><a href="<%= def.path %>/<%= item.id %>"><%= item.title %></a></h2>
+              <% if (def.favorite) { %>
+                <form method="post" action="<%= def.path %>/<%= item.id %>/favorite">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="back" value="<%= originalUrl %>">
+                  <button class="fav<%= item.is_favorite ? ' is-on' : '' %>" type="submit" aria-pressed="<%= item.is_favorite %>" aria-label="<%= item.is_favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten' %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7a5.3 5.3 0 0 1 7.5-7.5L12 6.2l1-1a5.3 5.3 0 0 1 7.5 7.5Z"/></svg>
+                  </button>
+                </form>
+              <% } %>
+            </div>
+            <% const meta = def.fields.filter((f) => f.list).map((f) => {
+                 const v = fieldsHelper.display(f, item[f.name], ctx);
+                 if (!v) return null;
+                 if (f.due && !done && item[f.name] && item[f.name] < today) return { text: `Überfällig: ${v}`, cls: 'is-overdue' };
+                 return { text: f.type === 'user' ? `${f.label}: ${v}` : v };
+               }).filter(Boolean); %>
+            <% if (meta.length) { %>
+              <p class="card-meta"><% meta.forEach((m, i) => { %><span class="<%= m.cls || '' %>"><%= m.text %></span><% }) %></p>
+            <% } %>
+            <div class="badges">
+              <% if (def.status) { %>
+                <span class="badge badge-status badge-<%= item[def.status.field] %>"><%= (def.status.options.find((o) => o.value === item[def.status.field]) || {}).label %></span>
+              <% } %>
+              <% for (const f of def.fields.filter((x) => x.badge)) { const v = fieldsHelper.display(f, item[f.name], ctx); if (v) { %>
+                <span class="badge"><%= v %></span>
+              <% } } %>
+              <% for (const f of def.fields.filter((x) => x.type === 'bool' && x.badgeLabel)) { if (item[f.name]) { %>
+                <span class="badge badge-highlight"><%= f.badgeLabel %></span>
+              <% } } %>
+              <%- include('../partials/visibility-badge', { vis: item.visibility }) %>
+            </div>
+            <% if (def.status && def.status.done && !done) { %>
+              <form method="post" action="<%= def.path %>/<%= item.id %>/status" class="card-quick">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="status" value="<%= def.status.done %>">
+                <input type="hidden" name="back" value="<%= originalUrl %>">
+                <button class="link-button" type="submit">Als „<%= def.status.options.find((o) => o.value === def.status.done).label %>“ markieren</button>
+              </form>
+            <% } %>
+          </div>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

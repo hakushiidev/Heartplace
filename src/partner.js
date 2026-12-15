@@ -120,11 +120,30 @@ async function acceptInvite(pool, code, userId) {
     if (me.couple_id) throw new PartnerError('already_connected');
     if (inviter.couple_id) throw new PartnerError('inviter_connected');
 
-    const { rows: couples } = await client.query(
-      'INSERT INTO couples DEFAULT VALUES RETURNING id',
+    // Waren genau diese zwei schon einmal verbunden? Dann das alte Paar mit
+    // allen Inhalten wieder aufnehmen.
+    const [a, b] = [inviter.id, me.id].map(Number).sort((x, y) => x - y);
+    const { rows: previous } = await client.query(
+      `SELECT id FROM couples
+        WHERE dissolved_at IS NOT NULL
+          AND LEAST(user_a_id, user_b_id) = $1 AND GREATEST(user_a_id, user_b_id) = $2
+        ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+      [a, b],
     );
+    let coupleId;
+    if (previous[0]) {
+      coupleId = previous[0].id;
+      await client.query('UPDATE couples SET dissolved_at = NULL WHERE id = $1', [coupleId]);
+    } else {
+      const { rows: created } = await client.query(
+        'INSERT INTO couples (user_a_id, user_b_id) VALUES ($1, $2) RETURNING id',
+        [a, b],
+      );
+      coupleId = created[0].id;
+    }
+    const couples = [{ id: coupleId }];
     await client.query('UPDATE users SET couple_id = $1 WHERE id = ANY($2::bigint[])', [
-      couples[0].id,
+      coupleId,
       [inviter.id, me.id],
     ]);
     await client.query('DELETE FROM couple_invites WHERE inviter_id = ANY($1::bigint[])', [
@@ -141,14 +160,16 @@ async function acceptInvite(pool, code, userId) {
   }
 }
 
-/** Trennt die Verbindung für beide Partner. */
+/** Trennt die Verbindung für beide Partner (Inhalte bleiben gespeichert). */
 async function disconnect(pool, user) {
   if (!user.couple_id) return;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Inhalte bleiben erhalten; bei erneuter Verbindung derselben zwei Personen
+    // wird das Paar wieder aufgenommen.
     await client.query('UPDATE users SET couple_id = NULL WHERE couple_id = $1', [user.couple_id]);
-    await client.query('DELETE FROM couples WHERE id = $1', [user.couple_id]);
+    await client.query('UPDATE couples SET dissolved_at = now() WHERE id = $1', [user.couple_id]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

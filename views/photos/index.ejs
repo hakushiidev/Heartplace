@@ -1,0 +1,86 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <% if (album) { %><p class="backlink"><a href="/albums">← Alben</a></p><% } %>
+  <div class="page-head">
+    <div>
+      <h1><%= album ? album.name : 'Fotos' %></h1>
+      <p class="lead">
+        <% if (album) { %><%= album.description || `${total} ${total === 1 ? 'Foto' : 'Fotos'}` %>
+        <% } else { %>Eure gemeinsame Galerie · <%= total %> <%= total === 1 ? 'Foto' : 'Fotos' %><% } %>
+      </p>
+      <% if (album) { %>
+        <div class="badges">
+          <% if (album.category) { %><span class="badge"><%= categories.find((c) => c.value === album.category)?.label %></span><% } %>
+          <%- include('../partials/visibility-badge', { vis: album.visibility }) %>
+          <span class="muted small">Erstellt am <%= formatDate(album.created_at) %></span>
+        </div>
+      <% } %>
+    </div>
+    <div class="page-actions">
+      <% if (photos.length) { %><button class="button button-ghost" type="button" data-slideshow="#gallery">Slideshow</button><% } %>
+      <% if (album) { %><a class="button button-secondary" href="/albums/<%= album.id %>/edit">Album bearbeiten</a><% } %>
+      <a class="button" href="/photos/upload<%= album ? `?album=${album.id}` : '' %>">Fotos hochladen</a>
+    </div>
+  </div>
+
+  <form class="filterbar" method="get" action="<%= basePath %>">
+    <label class="filter-search">
+      <span class="visually-hidden">Bildunterschrift suchen</span>
+      <input type="search" name="q" value="<%= filters.q || '' %>" placeholder="Bildunterschrift suchen …">
+    </label>
+    <label>
+      <span class="visually-hidden">Kategorie</span>
+      <select name="category">
+        <option value="">Kategorie: alle</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= filters.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <label>
+      <span class="visually-hidden">Sortierung</span>
+      <select name="sort">
+        <% for (const [k, s] of Object.entries(sorts)) { %><option value="<%= k %>" <%= (filters.sort || 'new') === k ? 'selected' : '' %>><%= s.label %></option><% } %>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="favorite" value="1" <%= filters.favorite ? 'checked' : '' %>><span>Nur Favoriten</span></label>
+    <button class="button button-small button-secondary" type="submit">Anwenden</button>
+    <% if (Object.keys(filters).length) { %><a class="quiet-link" href="<%= basePath %>">Zurücksetzen</a><% } %>
+  </form>
+
+  <% if (!album && albums.length) { %>
+    <nav class="chips" aria-label="Alben">
+      <% for (const a of albums.slice(0, 12)) { %><a class="chip" href="/albums/<%= a.id %>"><%= a.name %></a><% } %>
+      <a class="chip chip-quiet" href="/albums">Alle Alben →</a>
+    </nav>
+  <% } %>
+
+  <% if (!photos.length) { %>
+    <div class="empty">
+      <p><%= Object.keys(filters).length ? 'Keine Fotos für diese Filter.' : (album ? 'Dieses Album ist noch leer.' : 'Noch keine Fotos. Ladet eure ersten gemeinsamen Bilder hoch.') %></p>
+      <% if (!Object.keys(filters).length) { %><a class="button" href="/photos/upload<%= album ? `?album=${album.id}` : '' %>">Fotos hochladen</a><% } %>
+    </div>
+  <% } else { %>
+    <ul class="photo-grid" id="gallery" data-lightbox>
+      <% for (const p of photos) { %>
+        <li>
+          <a href="/photos/<%= p.id %><%= detailQuery ? `?${detailQuery}` : '' %>" data-full="/media/<%= p.media_id %>/1600" data-caption="<%= p.caption %>" data-detail="/photos/<%= p.id %>">
+            <img src="/media/<%= p.media_id %>/400" alt="<%= p.caption || `Foto vom ${formatDate(p.taken_at)}` %>" loading="lazy">
+          </a>
+          <% if (p.is_favorite || p.visibility !== 'shared') { %>
+            <span class="photo-flags" aria-hidden="true">
+              <% if (p.is_favorite) { %><span class="flag-fav">♥</span><% } %>
+              <% if (p.visibility !== 'shared') { %><span class="flag-vis"><%= visibilityLabels[p.visibility].label %></span><% } %>
+            </span>
+          <% } %>
+        </li>
+      <% } %>
+    </ul>
+    <nav class="pager" aria-label="Seiten">
+      <% const qs = (n) => { const u = new URLSearchParams(detailQuery); u.delete('album'); if (n > 1) u.set('page', n); const s = u.toString(); return s ? `?${s}` : ''; }; %>
+      <% if (page > 1) { %><a class="button button-secondary button-small" href="<%= basePath %><%= qs(page - 1) %>">← Neuere</a><% } %>
+      <% if (hasMore) { %><a class="button button-secondary button-small" href="<%= basePath %><%= qs(page + 1) %>">Weitere Fotos →</a><% } %>
+    </nav>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

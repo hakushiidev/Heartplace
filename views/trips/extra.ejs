@@ -1,0 +1,64 @@
+<section class="detail-section" id="plan" aria-labelledby="plan-title">
+  <h2 id="plan-title">Reiseplan</h2>
+  <% if (extra.entries.length) { %>
+    <ul class="plan-list">
+      <% for (const e of extra.entries) { %>
+        <li class="plan-item plan-<%= e.kind %>">
+          <span class="badge"><%= extra.kinds.find((k) => k.value === e.kind).label %></span>
+          <div class="plan-body">
+            <strong><%= e.title %></strong>
+            <% if (e.entry_date) { %><span class="muted"> · <%= formatDate(e.entry_date, { weekday: true, year: false }) %></span><% } %>
+            <% if (e.details) { %><p class="prose"><%= e.details %></p><% } %>
+            <% if (e.url) { %><a href="<%= e.url %>" target="_blank" rel="noopener noreferrer nofollow">Link öffnen ↗</a><% } %>
+          </div>
+          <form method="post" action="<%= def.path %>/<%= item.id %>/entries/<%= e.id %>/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="icon-button" type="submit" aria-label="„<%= e.title %>“ entfernen">×</button>
+          </form>
+        </li>
+      <% } %>
+    </ul>
+  <% } else { %>
+    <p class="muted">Noch keine Ziele, Unterkünfte oder Aktivitäten.</p>
+  <% } %>
+  <details class="add-box">
+    <summary>Eintrag hinzufügen</summary>
+    <form method="post" action="<%= def.path %>/<%= item.id %>/entries" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Art</span>
+        <select name="kind"><% for (const k of extra.kinds) { %><option value="<%= k.value %>"><%= k.label %></option><% } %></select>
+      </label>
+      <label class="field"><span>Name</span><input type="text" name="title" maxlength="160" required></label>
+      <label class="field"><span>Datum</span><input type="date" name="entry_date" value="<%= item.starts_on || '' %>"></label>
+      <label class="field"><span>Link</span><input type="url" name="url" placeholder="https://"></label>
+      <label class="field field-wide"><span>Details</span><textarea name="details" rows="2"></textarea></label>
+      <div class="form-actions field-wide"><button class="button button-small" type="submit">Hinzufügen</button></div>
+    </form>
+  </details>
+</section>
+
+<section class="detail-section" id="packing" aria-labelledby="packing-title">
+  <% const packed = extra.packing.filter((p) => p.packed).length; %>
+  <h2 id="packing-title">Packliste <% if (extra.packing.length) { %><span class="muted">(<%= packed %>/<%= extra.packing.length %>)</span><% } %></h2>
+  <ul class="checklist">
+    <% for (const p of extra.packing) { %>
+      <li class="<%= p.packed ? 'is-done' : '' %>">
+        <form method="post" action="<%= def.path %>/<%= item.id %>/packing/<%= p.id %>/toggle">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="check-button" type="submit" aria-pressed="<%= p.packed %>" aria-label="<%= p.label %> <%= p.packed ? 'als nicht gepackt markieren' : 'als gepackt markieren' %>"></button>
+        </form>
+        <span class="checklist-label"><%= p.label %></span>
+        <form method="post" action="<%= def.path %>/<%= item.id %>/packing/<%= p.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="icon-button" type="submit" aria-label="„<%= p.label %>“ entfernen">×</button>
+        </form>
+      </li>
+    <% } %>
+  </ul>
+  <form method="post" action="<%= def.path %>/<%= item.id %>/packing" class="inline-add">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="visually-hidden" for="packing-new">Neue Sachen für die Packliste</label>
+    <input id="packing-new" type="text" name="label" placeholder="z. B. Sonnencreme, Ladekabel" maxlength="1000">
+    <button class="button button-small" type="submit">Hinzufügen</button>
+  </form>
+</section>

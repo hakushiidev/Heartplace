@@ -1,0 +1,139 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="<%= def.path %>">← <%= def.title %></a></p>
+
+  <% const own = String(item.created_by) === String(user.id);
+     const imgField = def.fields.find((f) => f.type === 'image');
+     const done = def.status && item[def.status.field] === def.status.done; %>
+
+  <article class="detail">
+    <header class="detail-head">
+      <div>
+        <h1><%= item.title %></h1>
+        <div class="badges">
+          <% if (def.status) { %>
+            <span class="badge badge-status badge-<%= item[def.status.field] %>"><%= (def.status.options.find((o) => o.value === item[def.status.field]) || {}).label %></span>
+          <% } %>
+          <% for (const f of def.fields.filter((x) => x.badge)) { const v = fieldsHelper.display(f, item[f.name], ctx); if (v) { %>
+            <span class="badge"><%= v %></span>
+          <% } } %>
+          <% for (const f of def.fields.filter((x) => x.type === 'bool' && x.badgeLabel)) { if (item[f.name]) { %>
+            <span class="badge badge-highlight"><%= f.badgeLabel %></span>
+          <% } } %>
+          <%- include('../partials/visibility-badge', { vis: item.visibility }) %>
+        </div>
+      </div>
+      <div class="detail-actions">
+        <% if (def.favorite) { %>
+          <form method="post" action="<%= def.path %>/<%= item.id %>/favorite">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="fav<%= item.is_favorite ? ' is-on' : '' %>" type="submit" aria-pressed="<%= item.is_favorite %>" aria-label="<%= item.is_favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten' %>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7a5.3 5.3 0 0 1 7.5-7.5L12 6.2l1-1a5.3 5.3 0 0 1 7.5 7.5Z"/></svg>
+            </button>
+          </form>
+        <% } %>
+        <a class="button button-small button-secondary" href="<%= def.path %>/<%= item.id %>/edit">Bearbeiten</a>
+      </div>
+    </header>
+
+    <% if (imgField && item[imgField.name]) { %>
+      <figure class="detail-image"><img src="/media/<%= item[imgField.name] %>/1600" alt=""></figure>
+    <% } %>
+
+    <% const facts = def.fields.filter((f) => !['title', 'textarea', 'lines', 'image', 'images', 'bool'].includes(f.name) && !['textarea', 'lines', 'image', 'images', 'bool'].includes(f.type) && !f.badge && !f.statusField && f.name !== 'title'); %>
+    <% const shown = facts.map((f) => ({ f, v: fieldsHelper.display(f, item[f.name], ctx) })).filter((x) => x.v); %>
+    <% if (shown.length) { %>
+      <dl class="facts">
+        <% for (const { f, v } of shown) { %>
+          <div>
+            <dt><%= f.label.replace(/\s*\(.*\)$/, '') %></dt>
+            <dd>
+              <% if (f.type === 'url') { %><a href="<%= item[f.name] %>" rel="noopener noreferrer nofollow" target="_blank"><%= v %> ↗</a>
+              <% } else if (f.type === 'priority') { %><%= v.replace(/^Priorität: /, '') %>
+              <% } else { %><%= v %><% } %>
+            </dd>
+          </div>
+        <% } %>
+      </dl>
+    <% } %>
+
+    <% for (const f of def.fields.filter((x) => x.type === 'textarea')) { if (item[f.name]) { %>
+      <section class="detail-text">
+        <% if (def.fields.filter((x) => x.type === 'textarea').length > 1 || f.name !== 'description') { %><h2 class="visually-hidden"><%= f.label %></h2><% } %>
+        <div class="prose"><%= item[f.name] %></div>
+      </section>
+    <% } } %>
+
+    <% for (const f of def.fields.filter((x) => x.type === 'lines')) { if (item[f.name] && item[f.name].length) { %>
+      <section class="detail-section">
+        <h2><%= f.label %></h2>
+        <% if (f.quantities) { %>
+          <ul class="ingredients">
+            <% for (const line of item[f.name]) { const p = fieldsHelper.splitQuantity(line); %>
+              <li><span class="qty"><%= p.qty %></span><span><%= p.name %></span></li>
+            <% } %>
+          </ul>
+        <% } else if (f.ordered) { %>
+          <ol class="steps"><% for (const line of item[f.name]) { %><li><%= line %></li><% } %></ol>
+        <% } else { %>
+          <ul><% for (const line of item[f.name]) { %><li><%= line %></li><% } %></ul>
+        <% } %>
+      </section>
+    <% } } %>
+
+    <% if (images.length) { %>
+      <section class="detail-section">
+        <h2>Bilder</h2>
+        <ul class="gallery" data-lightbox>
+          <% for (const m of images) { %>
+            <li>
+              <a href="/media/<%= m %>/1600" data-full="/media/<%= m %>/1600"><img src="/media/<%= m %>/400" alt="" loading="lazy"></a>
+              <form method="post" action="<%= def.path %>/<%= item.id %>/images/<%= m %>/delete" class="gallery-remove">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-button" type="submit" aria-label="Bild entfernen" data-confirm="Dieses Bild entfernen?">×</button>
+              </form>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+    <% } %>
+
+    <% if (def.showExtra) { %><%- include(`../${def.showExtra}`, { extra }) %><% } %>
+
+    <% if (def.status) { %>
+      <section class="detail-section">
+        <h2>Status</h2>
+        <form method="post" action="<%= def.path %>/<%= item.id %>/status" class="segmented">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% for (const o of def.status.options) { %>
+            <button type="submit" name="status" value="<%= o.value %>" class="segment" aria-pressed="<%= item[def.status.field] === o.value %>"><%= o.label %></button>
+          <% } %>
+        </form>
+      </section>
+    <% } %>
+
+    <footer class="detail-foot">
+      <p class="muted">
+        Erstellt von <%= own ? 'dir' : item.creator_name %> am <%= formatDate(item.created_at) %>
+        <% if (def.trackEditor && item.updated_by && String(item.updated_by) !== String(item.created_by)) { %>
+          · zuletzt bearbeitet von <%= String(item.updated_by) === String(user.id) ? 'dir' : (partner ? partner.display_name : '') %>
+        <% } %>
+      </p>
+      <div class="detail-foot-actions">
+        <% if (own && item.visibility === 'surprise') { %>
+          <form method="post" action="<%= def.path %>/<%= item.id %>/reveal">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="button button-small" type="submit">Überraschung freigeben</button>
+          </form>
+        <% } %>
+        <form method="post" action="<%= def.path %>/<%= item.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button button-small button-danger" type="submit" data-confirm="„<%= item.title %>“ wirklich löschen?">Löschen</button>
+        </form>
+      </div>
+    </footer>
+  </article>
+</main>
+<%- include('../partials/foot') %>

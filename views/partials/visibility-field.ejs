@@ -1,0 +1,12 @@
+<fieldset class="field choice-field">
+  <legend>Sichtbarkeit</legend>
+  <div class="choice-group">
+    <% for (const v of ['shared', 'private', 'surprise']) { %>
+      <label class="choice">
+        <input type="radio" name="visibility" value="<%= v %>" <%= visibility === v ? 'checked' : '' %> <%= locals.lockVisibility ? 'disabled' : '' %>>
+        <span><%= visibilityLabels[v].label %></span>
+      </label>
+    <% } %>
+  </div>
+  <small class="hint"><%= locals.lockVisibility ? 'Nur die Person, die den Eintrag erstellt hat, kann die Sichtbarkeit ändern.' : (locals.surpriseHint || 'Gemeinsam: ihr beide · Privat: nur du · Überraschung: nur du, bis du es freigibst.') %></small>
+</fieldset>

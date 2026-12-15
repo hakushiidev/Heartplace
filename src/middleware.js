@@ -16,7 +16,7 @@ function isMultipart(req) {
 
 /** Prüft das CSRF-Token aus dem Formular (req.body._csrf). */
 function verifyCsrf(req, res, next) {
-  const sent = String(req.body?._csrf ?? '');
+  const sent = String(req.body?._csrf ?? req.get('x-csrf-token') ?? '');
   const expected = req.session.csrfToken || '';
   const ok =
     expected.length > 0 &&

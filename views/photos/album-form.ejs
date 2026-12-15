@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="<%= album ? `/albums/${album.id}` : '/albums' %>">← <%= album ? album.name : 'Alben' %></a></p>
+  <h1><%= title %></h1>
+  <form class="panel form-grid" method="post" action="<%= album ? `/albums/${album.id}` : '/albums' %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field field-wide<%= errors.name ? ' has-error' : '' %>"><span>Name</span>
+      <input type="text" name="name" maxlength="100" value="<%= values.name %>" required <%- errors.name ? 'aria-invalid="true" aria-describedby="err-name"' : '' %>>
+      <% if (errors.name) { %><small id="err-name" class="error"><%= errors.name %></small><% } %>
+    </label>
+    <label class="field"><span>Kategorie</span>
+      <select name="category">
+        <option value="">Keine</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= values.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <label class="field field-wide<%= errors.description ? ' has-error' : '' %>"><span>Beschreibung</span>
+      <textarea name="description" rows="3"><%= values.description %></textarea>
+      <% if (errors.description) { %><small class="error"><%= errors.description %></small><% } %>
+    </label>
+    <div class="field-wide"><%- include('../partials/visibility-field', { visibility, lockVisibility: album && String(album.created_by) !== String(user.id) }) %></div>
+    <div class="form-actions field-wide">
+      <button class="button" type="submit">Speichern</button>
+      <a class="button button-secondary" href="<%= album ? `/albums/${album.id}` : '/albums' %>">Abbrechen</a>
+    </div>
+  </form>
+  <% if (album) { %>
+    <form method="post" action="/albums/<%= album.id %>/delete" class="danger-zone">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p class="muted">Beim Löschen des Albums bleiben die Fotos in der Galerie erhalten.</p>
+      <button class="button button-small button-danger" type="submit" data-confirm="Album „<%= album.name %>“ löschen?">Album löschen</button>
+    </form>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

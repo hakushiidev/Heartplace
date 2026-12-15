@@ -22,6 +22,7 @@
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
     "ejs": "^7.0.2",
+    "exif-reader": "^2.0.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",

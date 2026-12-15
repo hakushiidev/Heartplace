@@ -1,0 +1,89 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <% const own = String(photo.created_by) === String(user.id); const q = query ? `?${query}` : ''; %>
+  <p class="backlink"><a href="<%= backPath %>">← <%= backPath === '/photos' ? 'Fotos' : 'Album' %></a></p>
+
+  <div class="photo-detail">
+    <figure class="photo-stage">
+      <a href="/media/<%= photo.media_id %>/1600" data-lightbox-single data-full="/media/<%= photo.media_id %>/1600" data-caption="<%= photo.caption %>">
+        <img src="/media/<%= photo.media_id %>/1600" alt="<%= photo.caption || 'Foto' %>">
+      </a>
+      <nav class="photo-nav" aria-label="Weitere Fotos">
+        <% if (prev) { %><a class="button button-secondary button-small" href="/photos/<%= prev %><%= q %>" rel="prev" data-key="ArrowLeft">← Vorheriges</a><% } else { %><span></span><% } %>
+        <% if (next) { %><a class="button button-secondary button-small" href="/photos/<%= next %><%= q %>" rel="next" data-key="ArrowRight">Nächstes →</a><% } %>
+      </nav>
+    </figure>
+
+    <aside class="photo-side">
+      <div class="detail-head">
+        <div>
+          <h1 class="photo-title"><%= photo.caption || 'Ohne Bildunterschrift' %></h1>
+          <p class="muted"><%= formatDate(photo.taken_at, { weekday: true }) %> · von <%= own ? 'dir' : photo.creator_name %></p>
+          <div class="badges">
+            <% if (photo.album_name) { %><a class="badge" href="/albums/<%= photo.album_id %>"><%= photo.album_name %></a><% } %>
+            <% if (photo.category) { %><span class="badge"><%= categories.find((c) => c.value === photo.category)?.label %></span><% } %>
+            <%- include('../partials/visibility-badge', { vis: photo.visibility }) %>
+          </div>
+        </div>
+        <form method="post" action="/photos/<%= photo.id %>/favorite">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="fav<%= photo.is_favorite ? ' is-on' : '' %>" type="submit" aria-pressed="<%= photo.is_favorite %>" aria-label="<%= photo.is_favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten' %>">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7a5.3 5.3 0 0 1 7.5-7.5L12 6.2l1-1a5.3 5.3 0 0 1 7.5 7.5Z"/></svg>
+          </button>
+        </form>
+      </div>
+
+      <%- include('../partials/comments', { comments, commentPath: `/photos/${photo.id}` }) %>
+
+      <details class="add-box">
+        <summary>Bearbeiten</summary>
+        <form method="post" action="/photos/<%= photo.id %>" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field field-wide"><span>Bildunterschrift</span>
+            <input type="text" name="caption" maxlength="500" value="<%= photo.caption %>">
+          </label>
+          <label class="field"><span>Album</span>
+            <select name="album_id">
+              <option value="">Kein Album</option>
+              <% for (const a of albums) { %><option value="<%= a.id %>" <%= String(photo.album_id) === String(a.id) ? 'selected' : '' %>><%= a.name %></option><% } %>
+            </select>
+          </label>
+          <label class="field"><span>Kategorie</span>
+            <select name="category">
+              <option value="">Keine</option>
+              <% for (const c of categories) { %><option value="<%= c.value %>" <%= photo.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+            </select>
+          </label>
+          <label class="field"><span>Aufgenommen am</span>
+            <input type="date" name="taken_on" value="<%= takenDate %>">
+          </label>
+          <div class="field-wide"><%- include('../partials/visibility-field', { visibility: photo.visibility, lockVisibility: !own }) %></div>
+          <div class="form-actions field-wide"><button class="button button-small" type="submit">Speichern</button></div>
+        </form>
+      </details>
+
+      <div class="detail-foot-actions">
+        <% if (photo.album_id && !isAlbumCover) { %>
+          <form method="post" action="/photos/<%= photo.id %>/cover">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="button button-small button-secondary" type="submit">Als Albumcover</button>
+          </form>
+        <% } %>
+        <% if (own && photo.visibility === 'surprise') { %>
+          <form method="post" action="/photos/<%= photo.id %>/reveal">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="button button-small" type="submit">Überraschung freigeben</button>
+          </form>
+        <% } %>
+        <a class="button button-small button-secondary" href="/media/<%= photo.media_id %>/1600" download>Herunterladen</a>
+        <form method="post" action="/photos/<%= photo.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button button-small button-danger" type="submit" data-confirm="Dieses Foto wirklich löschen?">Löschen</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+<%- include('../partials/foot') %>

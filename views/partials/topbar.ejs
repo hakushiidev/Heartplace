@@ -1,7 +1,12 @@
 <header class="topbar">
   <%- include('brand') %>
   <nav class="mainnav" aria-label="Hauptnavigation">
-    <a href="/" <%- locals.nav === 'home' ? 'aria-current="page"' : '' %>>Start</a>
+    <% const loc = locals.location; %>
+    <a href="/" <%- !loc && locals.nav === 'home' ? 'aria-current="page"' : '' %>>Start</a>
+    <% if (user.couple_id) { %>
+      <a href="/memories" <%- loc && loc.section === 'memories' ? 'aria-current="page"' : '' %>>Erinnerungen</a>
+      <a href="/planner" <%- loc && loc.section === 'planner' ? 'aria-current="page"' : '' %>>Planer</a>
+    <% } %>
   </nav>
   <details class="usermenu">
     <summary aria-label="Menü für <%= user.display_name %>">
@@ -18,4 +23,20 @@
     </div>
   </details>
 </header>
+<%- include('subnav') %>
+<% if (locals.reminders && reminders.length) { %>
+  <div class="reminders" role="status">
+    <% for (const r of reminders) { %>
+      <div class="reminder">
+        <span class="reminder-dot" aria-hidden="true"></span>
+        <a href="/calendar/events/<%= r.id %>"><strong><%= r.title %></strong> · <%= r.when %></a>
+        <form method="post" action="/calendar/reminders/dismiss">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="key" value="<%= r.key %>">
+          <button class="link-button" type="submit" aria-label="Erinnerung ausblenden">Ausblenden</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+<% } %>
 <script src="/app.js" defer></script>

@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="/photos">← Fotos</a></p>
+  <h1>Fotos hochladen</h1>
+  <p class="lead">Bis zu 20 Bilder auf einmal. Das Aufnahmedatum wird aus den Bilddaten übernommen, Standortdaten werden entfernt.</p>
+  <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
+  <form class="panel form-grid" method="post" action="/photos" enctype="multipart/form-data" data-upload-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field field-wide">
+      <label class="dropzone" for="photos-input">
+        <input id="photos-input" type="file" name="photos" accept="image/*" multiple required data-preview="#upload-preview">
+        <span class="dropzone-title">Bilder auswählen</span>
+        <span class="hint">oder hierher ziehen · JPG, PNG, WebP oder GIF bis 15 MB</span>
+      </label>
+      <ul class="thumbs" id="upload-preview" aria-live="polite"></ul>
+    </div>
+    <label class="field"><span>Album</span>
+      <select name="album_id">
+        <option value="">Kein Album</option>
+        <% for (const a of albums) { %><option value="<%= a.id %>" <%= values.album_id === String(a.id) ? 'selected' : '' %>><%= a.name %></option><% } %>
+      </select>
+    </label>
+    <label class="field"><span>Kategorie</span>
+      <select name="category">
+        <option value="">Keine</option>
+        <% for (const c of categories) { %><option value="<%= c.value %>" <%= values.category === c.value ? 'selected' : '' %>><%= c.label %></option><% } %>
+      </select>
+    </label>
+    <label class="field field-wide"><span>Bildunterschrift (für alle)</span>
+      <input type="text" name="caption" maxlength="500" value="<%= values.caption %>" placeholder="Optional">
+    </label>
+    <div class="field-wide"><%- include('../partials/visibility-field', { visibility }) %></div>
+    <div class="form-actions field-wide">
+      <button class="button" type="submit" data-busy-label="Wird hochgeladen …">Hochladen</button>
+      <a class="button button-secondary" href="/photos">Abbrechen</a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

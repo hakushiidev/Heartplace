@@ -189,9 +189,25 @@ test('Trennen löst die Verbindung für beide', async () => {
   assert.match(homeB.text, /Einladungscode erstellen/);
 
   const { rows } = await adminPool.query(
-    'SELECT (SELECT count(*) FROM couples)::int AS couples, (SELECT count(*) FROM users WHERE couple_id IS NOT NULL)::int AS linked',
+    `SELECT (SELECT count(*) FROM couples WHERE dissolved_at IS NOT NULL)::int AS dissolved,
+            (SELECT count(*) FROM couples WHERE dissolved_at IS NULL)::int AS active,
+            (SELECT count(*) FROM users WHERE couple_id IS NOT NULL)::int AS linked`,
   );
-  assert.deepEqual(rows[0], { couples: 0, linked: 0 });
+  assert.deepEqual(rows[0], { dissolved: 1, active: 0, linked: 0 });
+});
+
+test('Erneut verbinden: dasselbe Paar ist mit allen Inhalten wieder da', async () => {
+  const a = await mia();
+  const b = await ben();
+  await accept(b, await createInvite(a));
+  const { rows: [before] } = await adminPool.query('SELECT couple_id FROM users WHERE email = $1', ['mia@example.com']);
+  await post(a, '/partner/disconnect', {}, '/partner/disconnect');
+
+  await accept(a, await createInvite(b));
+  const { rows } = await adminPool.query('SELECT couple_id FROM users ORDER BY id');
+  assert.deepEqual(rows.map((r) => r.couple_id), [before.couple_id, before.couple_id]);
+  const { rows: couples } = await adminPool.query('SELECT count(*)::int AS n, bool_and(dissolved_at IS NULL) AS active FROM couples');
+  assert.deepEqual(couples[0], { n: 1, active: true });
 });
 
 test('Einladungslink ohne Login: nach der Registrierung zurück zur Bestätigung', async () => {

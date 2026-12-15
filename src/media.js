@@ -1,10 +1,12 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const os = require('node:os');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const sharp = require('sharp');
 const multer = require('multer');
+const exifReader = require('exif-reader');
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB pro Bild
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'tiff', 'heif']);
@@ -26,29 +28,70 @@ async function checkUploadDir(uploadDir) {
   }
 }
 
+const tmpStorage = multer.diskStorage({
+  destination: os.tmpdir(),
+  filename: (req, file, cb) => cb(null, `heartplace-${crypto.randomBytes(12).toString('hex')}`),
+});
+
+/** Entfernt temporäre Upload-Dateien nach der Antwort. */
+function cleanupTmp(req) {
+  const files = [req.file, ...(Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat())];
+  for (const f of files) if (f?.path) fs.unlink(f.path).catch(() => {});
+}
+
 /**
- * multer-Middleware: liest Bilder in den Speicher ein (max. 15 MB pro Datei).
- * Bei zu großen oder falschen Dateien landet eine Fehlermeldung in req.uploadError.
+ * multer-Middleware für Bilder (max. 15 MB pro Datei, temporär auf der Platte).
+ * fields: Feldname (ein Bild) oder [{ name, maxCount }] für mehrere Felder.
+ * Fehler landen als Text in req.uploadError; die Route entscheidet.
  */
-function imageUpload(field, { maxFiles = 1 } = {}) {
+function imageUpload(fields, { maxFiles = 1 } = {}) {
   const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_UPLOAD_BYTES, files: maxFiles, fields: 20 },
+    storage: tmpStorage,
+    limits: { fileSize: MAX_UPLOAD_BYTES, files: 30, fields: 60 },
     fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith('image/')),
   });
-  const handler = maxFiles === 1 ? upload.single(field) : upload.array(field, maxFiles);
-  return (req, res, next) =>
+  let handler;
+  if (Array.isArray(fields)) handler = upload.fields(fields);
+  else handler = maxFiles === 1 ? upload.single(fields) : upload.array(fields, maxFiles);
+
+  return (req, res, next) => {
+    res.on('finish', () => cleanupTmp(req));
+    res.on('close', () => cleanupTmp(req));
     handler(req, res, (err) => {
       if (!err) return next();
       if (err instanceof multer.MulterError) {
         req.uploadError =
           err.code === 'LIMIT_FILE_SIZE'
-            ? 'Das Bild ist zu groß (maximal 15 MB).'
-            : 'Die Datei konnte nicht hochgeladen werden.';
+            ? 'Ein Bild ist zu groß (maximal 15 MB pro Bild).'
+            : err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT'
+              ? 'Zu viele Bilder auf einmal.'
+              : 'Die Datei konnte nicht hochgeladen werden.';
+        req.body = req.body || {};
         return next();
       }
       next(err);
     });
+  };
+}
+
+/** Hochgeladene Dateien eines Feldes (bei upload.fields) */
+function filesOf(req, field) {
+  if (req.files && !Array.isArray(req.files)) return req.files[field] || [];
+  if (Array.isArray(req.files)) return req.files;
+  return req.file ? [req.file] : [];
+}
+
+/** Aufnahmezeitpunkt aus den EXIF-Daten (falls vorhanden). */
+async function takenAt(input) {
+  try {
+    const meta = await sharp(input).metadata();
+    if (!meta.exif) return null;
+    const exif = exifReader(meta.exif);
+    const d = exif?.Photo?.DateTimeOriginal || exif?.Image?.DateTime;
+    return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null;
+  } catch {
+    return null;
+  }
 }
 
 function fileFor(uploadDir, storageKey, variant) {
@@ -62,10 +105,11 @@ function fileFor(uploadDir, storageKey, variant) {
  *
  * sizes: Kantenlängen in Pixeln. square: true schneidet quadratisch zu.
  */
-async function storeImage(pool, uploadDir, { buffer, ownerId, purpose, sizes, square = false, visibility = 'shared' }) {
+async function storeImage(pool, uploadDir, { buffer, input, ownerId, purpose, sizes, square = false, visibility = 'shared' }) {
+  const source = input || buffer;
   let meta;
   try {
-    meta = await sharp(buffer).metadata();
+    meta = await sharp(source).metadata();
   } catch {
     throw new MediaError('Diese Datei ist kein lesbares Bild.');
   }
@@ -86,7 +130,7 @@ async function storeImage(pool, uploadDir, { buffer, ownerId, purpose, sizes, sq
   try {
     for (const size of sizes) {
       const target = fileFor(uploadDir, storageKey, size);
-      const info = await sharp(buffer)
+      const info = await sharp(source)
         .rotate()
         .resize(size, size, { fit: square ? 'cover' : 'inside', withoutEnlargement: !square })
         .webp({ quality: 82 })
@@ -108,17 +152,41 @@ async function storeImage(pool, uploadDir, { buffer, ownerId, purpose, sizes, sq
   }
 }
 
+async function removeFiles(uploadDir, rows) {
+  await Promise.all(
+    rows.flatMap((r) => r.variants.map((v) => fs.unlink(fileFor(uploadDir, r.storage_key, v)).catch(() => {}))),
+  );
+}
+
 /** Löscht Datensatz und Dateien eines Bildes (nur eigene Bilder). */
 async function deleteMedia(pool, uploadDir, mediaId, ownerId) {
   const { rows } = await pool.query(
     'DELETE FROM media WHERE id = $1 AND owner_id = $2 RETURNING storage_key, variants',
     [mediaId, ownerId],
   );
-  if (!rows[0]) return false;
-  await Promise.all(
-    rows[0].variants.map((v) => fs.unlink(fileFor(uploadDir, rows[0].storage_key, v)).catch(() => {})),
+  await removeFiles(uploadDir, rows);
+  return rows.length > 0;
+}
+
+/**
+ * Löscht Bilder ohne Besitzprüfung. Nur aufrufen, nachdem die Route geprüft
+ * hat, dass die Person den zugehörigen Inhalt bearbeiten darf.
+ */
+async function deleteMediaByIds(pool, uploadDir, ids) {
+  const list = ids.filter(Boolean);
+  if (list.length === 0) return;
+  const { rows } = await pool.query(
+    'DELETE FROM media WHERE id = ANY($1::bigint[]) RETURNING storage_key, variants',
+    [list],
   );
-  return true;
+  await removeFiles(uploadDir, rows);
+}
+
+/** Sichtbarkeit der Bilder an die des Inhalts anpassen. */
+async function setVisibility(pool, ids, visibility) {
+  const list = ids.filter(Boolean);
+  if (list.length === 0) return;
+  await pool.query('UPDATE media SET visibility = $2 WHERE id = ANY($1::bigint[])', [list, visibility]);
 }
 
 /**
@@ -132,8 +200,15 @@ async function findAccessibleMedia(pool, mediaId, viewer) {
        JOIN users o ON o.id = m.owner_id
       WHERE m.id = $1
         AND (m.owner_id = $2
-             OR (m.visibility = 'shared' AND o.couple_id IS NOT NULL AND o.couple_id = $3))`,
-    [mediaId, viewer.id, viewer.couple_id],
+             OR (m.visibility = 'shared' AND o.couple_id IS NOT NULL AND o.couple_id = $3)
+             -- Bilder in geöffneten Zeitkapseln für die Empfänger
+             OR EXISTS (
+               SELECT 1 FROM attachments a
+               JOIN time_capsules tc ON a.resource = 'capsules' AND tc.id = a.item_id
+              WHERE a.media_id = m.id AND tc.couple_id = $3
+                AND (tc.recipient_id IS NULL OR tc.recipient_id = $2)
+                AND tc.open_on <= $4::date))`,
+    [mediaId, viewer.id, viewer.couple_id, require('./time').today()],
   );
   return rows[0] || null;
 }
@@ -143,6 +218,10 @@ module.exports = {
   MediaError,
   checkUploadDir,
   deleteMedia,
+  deleteMediaByIds,
+  filesOf,
+  setVisibility,
+  takenAt,
   fileFor,
   findAccessibleMedia,
   imageUpload,

@@ -1,0 +1,93 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page">
+  <%- include('../partials/flash') %>
+  <p class="backlink"><a href="<%= item ? `${def.path}/${item.id}` : def.path %>">← <%= item ? 'Zurück zum Eintrag' : def.title %></a></p>
+  <h1><%= title %></h1>
+
+  <% if (notice) { %><p class="notice notice-error" role="alert"><%= notice %></p><% } %>
+  <% if (errors._form) { %><p class="notice notice-error" role="alert"><%= errors._form %></p><% } %>
+
+  <% const hasUpload = def.fields.some((f) => f.type === 'image' || f.type === 'images'); %>
+  <form class="panel form-grid" method="post" action="<%= item ? `${def.path}/${item.id}` : def.path %>" novalidate <%- hasUpload ? 'enctype="multipart/form-data"' : '' %>>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (version) { %><input type="hidden" name="version" value="<%= version %>"><% } %>
+
+    <% for (const f of def.fields) {
+         const id = `f-${f.name}`;
+         const err = errors[f.name];
+         const v = values[f.name] ?? '';
+         const aria = err ? `aria-invalid="true" aria-describedby="err-${f.name}"` : ''; %>
+      <% if (f.type === 'bool') { %>
+        <label class="check field-wide">
+          <input type="checkbox" name="<%= f.name %>" <%= v === true || v === 'true' ? 'checked' : '' %>>
+          <span><%= f.label %></span>
+        </label>
+      <% } else if (f.type === 'image') { %>
+        <div class="field field-wide">
+          <span class="field-label"><%= f.label %></span>
+          <% if (item && item[f.name]) { %>
+            <div class="current-image">
+              <img src="/media/<%= item[f.name] %>/400" alt="Aktuelles Bild">
+              <label class="check"><input type="checkbox" name="<%= f.name %>_remove"> <span>Bild entfernen</span></label>
+            </div>
+          <% } %>
+          <input id="<%= id %>" type="file" name="image_upload" accept="image/*">
+          <small class="hint">JPG, PNG, WebP oder GIF bis 15 MB.</small>
+        </div>
+      <% } else if (f.type === 'images') { %>
+        <div class="field field-wide">
+          <span class="field-label"><%= f.label %></span>
+          <% if (item && locals.images && images.length) { %>
+            <ul class="thumbs">
+              <% for (const m of images) { %><li><img src="/media/<%= m %>/400" alt=""></li><% } %>
+            </ul>
+            <small class="hint">Einzelne Bilder entfernst du auf der Detailseite.</small>
+          <% } %>
+          <input id="<%= id %>" type="file" name="images" accept="image/*" multiple>
+          <small class="hint">Bis zu 20 Bilder auf einmal, je bis 15 MB.</small>
+        </div>
+      <% } else { %>
+        <label class="field<%= err ? ' has-error' : '' %><%= ['textarea', 'lines'].includes(f.type) ? ' field-wide' : '' %>" for="<%= id %>">
+          <span><%= f.label %><%= f.required ? '' : '' %></span>
+          <% if (f.type === 'textarea' || f.type === 'lines') { %>
+            <textarea id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || (f.type === 'lines' ? 6 : 4) %>" <%- aria %>><%= v %></textarea>
+          <% } else if (['select', 'priority', 'user'].includes(f.type)) { %>
+            <select id="<%= id %>" name="<%= f.name %>" <%- aria %>>
+              <% if (!f.statusField && f.type !== 'priority') { %><option value=""><%= f.emptyLabel || 'Keine Angabe' %></option><% } %>
+              <% for (const o of fieldsHelper.optionsFor(f, ctx)) { %>
+                <option value="<%= o.value %>" <%= String(v) === o.value ? 'selected' : '' %>><%= o.label %></option>
+              <% } %>
+            </select>
+          <% } else {
+               const type = { date: 'date', time: 'time', number: 'number', url: 'url', money: 'text' }[f.type] || 'text'; %>
+            <input id="<%= id %>" type="<%= type %>" name="<%= f.name %>" value="<%= v %>"
+              <%- f.type === 'money' ? 'inputmode="decimal"' : '' %>
+              <%- f.max && f.type === 'text' ? `maxlength="${f.max}"` : '' %>
+              <%- f.required ? 'required' : '' %>
+              <%- f.placeholder ? `placeholder="${f.placeholder}"` : '' %>
+              <%- aria %>>
+          <% } %>
+          <% if (f.hint) { %><small class="hint"><%= f.hint %></small><% } %>
+          <% if (err) { %><small id="err-<%= f.name %>" class="error"><%= err %></small><% } %>
+        </label>
+      <% } %>
+    <% } %>
+
+    <% if (def.visibility) { %>
+      <div class="field-wide">
+        <%- include('../partials/visibility-field', {
+              visibility,
+              lockVisibility: item && String(item.created_by) !== String(user.id),
+              surpriseHint: def.surpriseHint,
+            }) %>
+      </div>
+    <% } %>
+
+    <div class="form-actions field-wide">
+      <button class="button" type="submit">Speichern</button>
+      <a class="button button-secondary" href="<%= item ? `${def.path}/${item.id}` : def.path %>">Abbrechen</a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

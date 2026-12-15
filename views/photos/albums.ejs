@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main class="page page-wide">
+  <%- include('../partials/flash') %>
+  <div class="page-head">
+    <div>
+      <h1>Alben</h1>
+      <p class="lead">Fotos nach Anlässen sortieren: Urlaub, Date Nights, Alltag …</p>
+    </div>
+    <div class="page-actions"><a class="button" href="/albums/new">Neues Album</a></div>
+  </div>
+  <% if (!albums.length) { %>
+    <div class="empty"><p>Noch keine Alben.</p><a class="button" href="/albums/new">Erstes Album anlegen</a></div>
+  <% } else { %>
+    <ul class="album-grid">
+      <% for (const a of albums) { %>
+        <li>
+          <a class="album-card" href="/albums/<%= a.id %>">
+            <span class="album-cover">
+              <% if (a.cover_media_id) { %><img src="/media/<%= a.cover_media_id %>/400" alt="" loading="lazy"><% } else { %><span class="album-empty" aria-hidden="true">♡</span><% } %>
+            </span>
+            <span class="album-name"><%= a.name %></span>
+            <span class="muted small"><%= a.photo_count %> <%= a.photo_count === 1 ? 'Foto' : 'Fotos' %><%= a.category ? ` · ${categories.find((c) => c.value === a.category)?.label}` : '' %></span>
+            <%- include('../partials/visibility-badge', { vis: a.visibility }) %>
+          </a>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

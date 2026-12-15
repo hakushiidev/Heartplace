@@ -17,7 +17,13 @@ const request = require('supertest');
 const { createPool } = require('../src/db');
 const { createApp } = require('../src/app');
 
-const TABLES = 'media, couple_invites, couples, user_sessions, users';
+const TABLES = [
+  'daily_answers', 'love_notes', 'moods', 'dashboard_layouts',
+  'recipes', 'notes', 'trip_packing', 'trip_entries', 'trips',
+  'gifts', 'tasks', 'shopping_items', 'wishlist_items', 'bucket_items', 'date_ideas', 'events',
+  'time_capsules', 'memories', 'photos', 'albums', 'comments', 'attachments',
+  'media', 'couple_invites', 'couples', 'user_sessions', 'users',
+].join(', ');
 
 const base = {
   host: process.env.TEST_DB_HOST || 'localhost',
@@ -85,4 +91,21 @@ async function registerUser(app, { name, email, password = 'sehr-geheim-123' }) 
   return agent;
 }
 
-module.exports = { applySchema, buildApp, createPools, csrfFrom, dropSchema, registerUser, truncate };
+async function postForm(agent, url, fields = {}, csrfPage = '/') {
+  const _csrf = await csrfFrom(agent, csrfPage);
+  return agent.post(url).type('form').send({ _csrf, ...fields });
+}
+
+/** Zwei verbundene Personen (Mia und Ben). */
+async function connectedPair(app) {
+  const mia = await registerUser(app, { name: 'Mia', email: 'mia@example.com' });
+  const ben = await registerUser(app, { name: 'Ben', email: 'ben@example.com' });
+  await postForm(mia, '/partner/invite');
+  const page = await mia.get('/').expect(200);
+  const code = page.text.match(/\/connect\/([A-Z0-9]{8})/)[1];
+  const res = await postForm(ben, `/connect/${code}`, {}, `/connect/${code}`);
+  assert.equal(res.status, 302);
+  return { mia, ben };
+}
+
+module.exports = { postForm, connectedPair, applySchema, buildApp, createPools, csrfFrom, dropSchema, registerUser, truncate };

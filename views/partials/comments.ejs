@@ -1,0 +1,28 @@
+<section class="detail-section comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">Kommentare<% if (comments.length) { %> <span class="muted">(<%= comments.length %>)</span><% } %></h2>
+  <% if (comments.length) { %>
+    <ul class="comment-list">
+      <% for (const c of comments) { %>
+        <li class="comment<%= String(c.author_id) === String(user.id) ? ' is-own' : '' %>">
+          <%- include('avatar', { name: c.author_name, mediaId: c.avatar_media_id, variant: 'avatar-sm' }) %>
+          <div class="comment-body">
+            <p class="comment-meta"><strong><%= c.author_name %></strong> <span class="muted"><%= formatDateTime(c.created_at) %></span></p>
+            <p class="prose"><%= c.body %></p>
+          </div>
+          <% if (String(c.author_id) === String(user.id)) { %>
+            <form method="post" action="<%= commentPath %>/comments/<%= c.id %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="icon-button" type="submit" aria-label="Kommentar löschen">×</button>
+            </form>
+          <% } %>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+  <form method="post" action="<%= commentPath %>/comments" class="comment-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="visually-hidden" for="comment-body">Kommentar</label>
+    <textarea id="comment-body" name="body" rows="2" maxlength="2000" placeholder="Schreib etwas dazu …" required></textarea>
+    <button class="button button-small" type="submit">Senden</button>
+  </form>
+</section>

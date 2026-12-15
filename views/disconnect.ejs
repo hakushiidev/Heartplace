@@ -3,7 +3,7 @@
 <main class="auth auth-inline">
   <section class="auth-card">
     <h1>Verbindung mit <%= partner.display_name %> trennen?</h1>
-    <p class="lead">Ihr seid danach beide nicht mehr verbunden. Um euch wieder zu verbinden, braucht ihr einen neuen Einladungscode.</p>
+    <p class="lead">Ihr seid danach beide nicht mehr verbunden und kommt nicht mehr an eure gemeinsamen Inhalte. Gelöscht wird nichts: Verbindet ihr zwei euch später mit einem neuen Einladungscode wieder, ist alles wieder da.</p>
     <form method="post" action="/partner/disconnect">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button class="button button-danger" type="submit">Verbindung trennen</button>

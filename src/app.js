@@ -9,26 +9,42 @@ const { csrf, flash, loadUser } = require('./middleware');
 const { authRouter } = require('./routes/auth');
 const { partnerRouter } = require('./routes/partner');
 const { profileRouter } = require('./routes/profile');
+const { hubRouter } = require('./routes/hubs');
+const { tripExtras } = require('./routes/trips');
+const { photosRouter } = require('./routes/photos');
+const { resourceRouter } = require('./resources/router');
+const { definitions } = require('./resources/definitions');
+const { SECTIONS, locate } = require('./sections');
+const time = require('./time');
 
 function createApp({ pool, config, rateLimitMax }) {
   const app = express();
+  const extras = { trips: tripExtras };
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
 
-  const TZ = 'Europe/Berlin';
-  app.locals.formatDate = (d) =>
-    new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+  app.locals.formatDate = (d, opts) => time.formatDate(d, opts);
   app.locals.formatDateTime = (d) =>
     new Date(d).toLocaleString('de-DE', {
-      day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ,
+      day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: time.TZ,
     }) + ' Uhr';
+  app.locals.time = time;
+  app.locals.sections = SECTIONS;
 
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        // blob: für die Vorschau ausgewählter Bilder vor dem Hochladen
+        'img-src': ["'self'", 'data:', 'blob:'],
+      },
+    },
+  }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
-  app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+  app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+  app.use(express.json({ limit: '50kb' }));
 
   app.get('/healthz', async (req, res) => {
     try {
@@ -59,11 +75,23 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(csrf);
   app.use(flash);
   app.use(loadUser(pool));
+  app.use((req, res, next) => {
+    res.locals.location = locate(req.path);
+    res.locals.originalUrl = req.originalUrl;
+    res.locals.today = time.today();
+    res.locals.partner = res.locals.partner || null;
+    next();
+  });
 
   app.use(authRouter(pool, { rateLimitMax }));
 
   app.use(partnerRouter(pool, { rateLimitMax }));
   app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
+  app.use(hubRouter(pool));
+  app.use(photosRouter(pool, { uploadDir: config.uploadDir }));
+  for (const def of definitions) {
+    app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
+  }
 
   app.use((req, res) => {
     res.status(404).render('error', {

@@ -83,7 +83,7 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
     }
     try {
       const mediaId = await media.storeImage(pool, uploadDir, {
-        buffer: req.file.buffer,
+        input: req.file.path,
         ownerId: req.user.id,
         purpose: 'avatar',
         sizes: [256],
