@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <div class="libido-test" data-libido-test>
+    <section class="cycle-card lt-intro" data-libido-intro aria-labelledby="lt-title">
+      <p class="cycle-label">Selbsttest · ca. 3 Minuten</p>
+      <h2 id="lt-title" class="lt-title">Wie ist deine Libido gerade?</h2>
+      <p>15 kurze Fragen zu deinem sexuellen Verlangen in den <strong>letzten 4 Wochen</strong> – egal ob Single oder in einer Beziehung, egal welche Orientierung. Am Ende siehst du einen Gesamtwert und vier Teilbereiche, darunter den Unterschied zwischen <strong>spontaner</strong> und <strong>responsiver</strong> Lust.</p>
+      <ul class="lt-facts">
+        <li><%- icon('lock') %><span><strong>Nichts wird gespeichert.</strong> Die Berechnung läuft nur in deinem Browser; deine Antworten verlassen dein Gerät nicht.</span></li>
+        <li><%- icon('chart') %><span><strong>Orientierung, keine Diagnose.</strong> Selbst entwickelter, nicht klinisch validierter Test, angelehnt an den Aufbau etablierter Fragebögen (z. B. SDI, IIEF).</span></li>
+        <li><%- icon('heart') %><span><strong>Es gibt kein „normal“.</strong> Libido ist sehr individuell und verändert sich im Leben.</span></li>
+      </ul>
+      <button class="button" type="button" data-libido-start>Test starten</button>
+      <noscript><p class="notice notice-info">Der Selbsttest braucht JavaScript, weil er ausschließlich in deinem Browser rechnet.</p></noscript>
+    </section>
+    <div class="lt-stage" data-libido-stage></div>
+  </div>
+
+  <details class="cycle-card lt-method">
+    <summary>So wird gerechnet</summary>
+    <ol class="small">
+      <li>Jede Antwort auf einer Fünferskala ergibt 0 bis 4 Punkte (erste Stufe 0 Punkte, letzte Stufe 4 Punkte).</li>
+      <li>„Kam in den letzten 4 Wochen nicht vor“ zählt gar nicht – weder als Punkte noch beim Maximum.</li>
+      <li><strong>Gesamtwert</strong> = erreichte Punkte ÷ mögliche Punkte × 100 über die 14 gewerteten Fragen.</li>
+      <li>Die <strong>Teilwerte</strong> werden genauso berechnet, nur über die Fragen des jeweiligen Bereichs (Gedanken &amp; Fantasien: 3 Fragen, spontane Libido: 3, Verlangen &amp; Initiative: 5, responsive Libido: 3).</li>
+      <li>Kategorien nach Gesamtwert: 0–19 sehr niedrig · 20–39 niedrig · 40–59 mittel · 60–79 hoch · 80–100 sehr hoch.</li>
+      <li>Liegen spontane und responsive Libido 15 oder mehr Punkte auseinander, wird die höhere als Schwerpunkt angezeigt, sonst „ausgewogen“.</li>
+      <li>Die Frage zur körperlichen Erregbarkeit wird getrennt angezeigt und zählt nicht zum Libido-Wert – Verlangen und Erregung sind nicht dasselbe.</li>
+    </ol>
+    <p class="muted small">Die Grenzen sind gleichmäßig gewählt und nicht an Bevölkerungsdaten geeicht. Sie dienen nur der groben Einordnung.</p>
+  </details>
+</main>
+<script src="/libido/questions.js" defer></script>
+<script src="/libido/score.js" defer></script>
+<script src="/libido/test.js" defer></script>
+<%- include('../partials/foot') %>

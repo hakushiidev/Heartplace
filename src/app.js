@@ -25,6 +25,7 @@ const { worldRouter } = require('./routes/world');
 const { meRouter, designOf } = require('./routes/me');
 const { globalRouter } = require('./routes/global');
 const { cycleRouter } = require('./routes/cycle');
+const { intimacyRouter } = require('./routes/intimacy');
 const { notifications } = require('./notify');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
@@ -128,6 +129,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(worldRouter(pool));
   app.use(meRouter(pool, { uploadDir: config.uploadDir }));
   app.use(cycleRouter(pool));
+  app.use(intimacyRouter(pool));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

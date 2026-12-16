@@ -31,6 +31,12 @@ Beziehungs-Web-App für Paare.
   vorsichtige Schätzung als Zeitraum (erst ab zwei Zyklen), Statistik, Export
   (CSV/JSON), alles löschen. Erinnerungen und Freigabe für den Partner sind
   standardmäßig aus. Keine medizinischen Aussagen, keine fruchtbaren Tage.
+- **Intim (privat):** Tagebuch nur für das eigene Konto – Selbstbefriedigung und
+  Sex mit einem Tippen oder mit Uhrzeit/Bewertung/Notiz, Lust pro Tag (1–5),
+  Kalender, Verlauf (30/90 Tage, 12 Monate, 12-Wochen-Grafik), CSV-Export,
+  alles löschen. Keine Freigabe an den Partner. Dazu ein Libido-Selbsttest
+  (15 Fragen, Gesamtwert, vier Teilbereiche, spontan vs. responsiv), der nur im
+  Browser rechnet und nichts speichert (`public/libido/`).
 - **Profile:** eigenes Profil, Paarprofil (Name, Bild, Banner, Song, Spitznamen),
   sechs Themes (Strawberry Milk, Dreamy Lavender, Matcha Garden, Cloud Nine,
   Peach Blossom, Midnight Love), Akzentfarbe, Schrift, Hintergrund, Deko,
@@ -86,6 +92,7 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 | `011_activities_world.sql` | Aktivitäten, Unsere Welt, Mitteilungen, Tags, Archiv, Paarprofil |
 | `012_profile_details.sql` | Steckbrief im Profil |
 | `013_cycle.sql` | Privater Periodenplaner (Zyklus) |
+| `014_intimacy.sql` | Privates Intim-Tagebuch |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb

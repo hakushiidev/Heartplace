@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+  <p><a class="quiet-link" href="/intimacy?month=<%= day.slice(0, 7) %>">← Zum Kalender</a></p>
+
+  <section class="cycle-card" aria-labelledby="id-head">
+    <div class="cycle-dayhead"><h2 id="id-head"><%= formatDate(day, { weekday: true }) %></h2></div>
+    <% if (isFuture) { %>
+      <p class="muted">Dieser Tag liegt in der Zukunft – eintragen kannst du erst, wenn er da ist.</p>
+    <% } else { %>
+      <h3 class="cycle-label cycle-label-gap">Lust an diesem Tag</h3>
+      <%- include('_libido-form', { lDay: day, lLevel: level, lBack: `/intimacy/day/${day}` }) %>
+
+      <h3 class="cycle-label cycle-label-gap">Einträge</h3>
+      <% if (!entries.length) { %><p class="muted small">Für diesen Tag ist nichts eingetragen.</p><% } %>
+      <ul class="intim-list"><% for (const e of entries) { %><%- include('_entry', { e, showDay: false }) %><% } %></ul>
+      <div class="cycle-actions">
+        <a class="button button-small button-secondary" href="/intimacy/new?kind=solo&day=<%= day %>">+ Selbstbefriedigung</a>
+        <a class="button button-small button-secondary" href="/intimacy/new?kind=sex&day=<%= day %>">+ Sex</a>
+      </div>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/foot') %>

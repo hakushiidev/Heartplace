@@ -79,6 +79,7 @@ const SECTIONS = {
       { key: 'design', label: 'Design', path: '/design', icon: 'palette', description: 'Themes, Schriften, Hintergründe, Sticker und Widget-Stil.' },
       { key: 'notifications', label: 'Mitteilungen', path: '/notifications', icon: 'bell', description: 'Alle Benachrichtigungen und deine Einstellungen dazu.' },
       { key: 'cycle', label: 'Zyklus', path: '/cycle', icon: 'drop', description: 'Dein privater Periodenplaner – nur für dich sichtbar.' },
+      { key: 'intimacy', label: 'Intim', path: '/intimacy', icon: 'flame', description: 'Dein privates Tagebuch für Lust, Selbstbefriedigung und Sex – nur für dich.' },
       { key: 'favorites', label: 'Favoriten', path: '/favorites', icon: 'heart', description: 'Alles, was ihr als Favorit markiert habt.' },
       { key: 'archive', label: 'Archiv', path: '/archive', icon: 'archive', description: 'Archivierte Inhalte ansehen und wiederherstellen.' },
       { key: 'settings', label: 'Einstellungen', path: '/settings', icon: 'gear', description: 'Passwort, Partner-Verbindung und Konto.' },
@@ -106,7 +107,7 @@ const HUB_LAYOUT = {
     { items: ['map:hero', 'places', 'milestones', 'stats:wide'] },
   ],
   profile: [
-    { items: ['profile:hero', 'couple', 'design', 'notifications:wide', 'cycle:wide', 'settings:wide', 'favorites:wide', 'archive:wide'] },
+    { items: ['profile:hero', 'couple', 'design', 'notifications:wide', 'cycle', 'intimacy', 'settings:wide', 'favorites:wide', 'archive:wide'] },
   ],
 };
 
@@ -131,7 +132,7 @@ function hubGroups(key, items) {
 }
 
 // Bereiche, die auch ohne Partner-Verbindung erreichbar sind
-const SOLO_ITEMS = new Set(['profile', 'design', 'notifications', 'settings', 'cycle']);
+const SOLO_ITEMS = new Set(['profile', 'design', 'notifications', 'settings', 'cycle', 'intimacy']);
 
 /** Abschnitt und Unterpunkt für einen Pfad bestimmen (für die Navigation). */
 function locate(path) {

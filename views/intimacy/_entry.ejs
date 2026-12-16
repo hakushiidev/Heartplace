@@ -1,0 +1,10 @@
+<li class="intim-entry kind-<%= e.kind %>">
+  <span class="intim-kind" aria-hidden="true"><%= intim.KIND[e.kind].emoji %></span>
+  <div class="intim-entry-main">
+    <p class="intim-entry-title"><strong><%= intim.KIND[e.kind].label %></strong></p>
+    <p class="muted small"><% if (showDay) { %><a href="/intimacy/day/<%= e.day %>"><%= time.formatShort(e.day) %></a><% } %><% if (showDay && e.at_time) { %> · <% } %><% if (e.at_time) { %><%= e.at_time %> Uhr<% } %></p>
+    <% if (e.rating) { %><p class="small intim-rating"><%= '★'.repeat(e.rating) %><span class="muted"><%= '★'.repeat(5 - e.rating) %></span> <%= intim.RATINGS[e.rating - 1].label %></p><% } %>
+    <% if (e.note) { %><p class="prose small"><%= e.note %></p><% } %>
+  </div>
+  <a class="icon-button" href="/intimacy/entries/<%= e.id %>/edit" aria-label="Eintrag bearbeiten"><%- icon('note') %></a>
+</li>

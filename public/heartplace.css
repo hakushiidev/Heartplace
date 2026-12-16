@@ -1731,3 +1731,169 @@ button.card-check:active { transform: scale(.9); }
   .stat-tile .stat-num { font-size: 1.45rem; }
   .stat-tile .stat-label { font-size: .74rem; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; }
 }
+
+/* ======================================================================
+   Intim: privates Tagebuch + Libido-Selbsttest (nutzt die Zyklus-Bausteine)
+   ====================================================================== */
+.intim { --in-solo: #9b7be0; --in-sex: var(--accent); --in-heat: #e0577a; }
+.intim-icon { background: linear-gradient(140deg, #f08a5d, var(--accent)) !important; }
+.intim-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr) minmax(0, 1fr); }
+.intim-today { background: linear-gradient(160deg, var(--surface) 45%, color-mix(in srgb, var(--in-heat) 16%, var(--surface))); }
+.intim-sum { background: linear-gradient(160deg, var(--surface) 45%, color-mix(in srgb, var(--in-solo) 14%, var(--surface))); }
+
+/* Lust-Skala */
+.libido-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; margin: .25rem 0 .5rem; width: 100%; }
+.libido-step {
+  display: grid; justify-items: center; gap: .3rem; padding: .55rem .2rem .45rem; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 700;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.libido-step:hover { border-color: color-mix(in srgb, var(--in-heat) 50%, var(--line)); }
+.libido-step:active { transform: scale(.95); }
+.libido-step.is-on { border-color: var(--in-heat); background: color-mix(in srgb, var(--in-heat) 14%, var(--surface)); }
+.libido-bar { display: flex; align-items: flex-end; gap: 2px; height: 1.1rem; }
+.libido-bar i { width: .28rem; border-radius: 2px; background: color-mix(in srgb, var(--muted) 25%, transparent); }
+.libido-bar i:nth-child(1) { height: 30%; } .libido-bar i:nth-child(2) { height: 47%; } .libido-bar i:nth-child(3) { height: 64%; }
+.libido-bar i:nth-child(4) { height: 82%; } .libido-bar i:nth-child(5) { height: 100%; }
+.libido-bar i.f { background: var(--in-heat); }
+
+/* Schnell-Eintrag */
+.intim-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; width: 100%; }
+.intim-quick form { margin: 0; }
+.intim-quick-btn {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .55rem; text-align: left;
+  padding: .7rem .8rem; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.intim-quick-btn > span:nth-child(2) { display: grid; line-height: 1.25; min-width: 0; }
+.intim-quick-btn strong { font-size: .9rem; overflow-wrap: anywhere; }
+.intim-quick-btn .small { color: var(--muted); }
+.intim-quick-emoji { font-size: 1.4rem; }
+.intim-plus { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; font-weight: 800; color: #fff; background: var(--in-sex); }
+.intim-quick-btn.kind-solo .intim-plus { background: var(--in-solo); }
+.intim-quick-btn:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: var(--shadow-soft); }
+.intim-quick-btn:active { transform: scale(.97); }
+
+/* Einträge */
+.intim-list { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; gap: .45rem; width: 100%; }
+.intim-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: start; padding: .6rem .7rem; border-radius: 14px; background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
+.intim-entry p { margin: 0; }
+.intim-entry-main { display: grid; gap: .1rem; }
+.intim-kind { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; font-size: 1.05rem; background: color-mix(in srgb, var(--in-sex) 16%, var(--surface)); }
+.kind-solo .intim-kind { background: color-mix(in srgb, var(--in-solo) 18%, var(--surface)); }
+.intim-entry .icon-button { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; }
+.intim-entry .icon-button .icon { width: 1rem; height: 1rem; }
+.intim-rating { color: var(--in-heat); letter-spacing: .05em; }
+.intim-rating .muted { color: color-mix(in srgb, var(--muted) 40%, transparent); }
+
+/* Kalender: Lust als Tönung, Ereignisse als Punkte */
+.intim .cday[class*="lv-"] .cday-num { background: color-mix(in srgb, var(--in-heat) var(--lv), transparent); }
+.intim .cday.lv-1 { --lv: 8%; } .intim .cday.lv-2 { --lv: 18%; } .intim .cday.lv-3 { --lv: 30%; } .intim .cday.lv-4 { --lv: 45%; } .intim .cday.lv-5 { --lv: 62%; }
+.intim-marks { display: inline-flex; gap: 2px; }
+.cday .intim-marks { position: absolute; bottom: .05rem; }
+.intim-marks i { width: .38rem; height: .38rem; border-radius: 50%; }
+.intim-marks .m-solo { background: var(--in-solo); }
+.intim-marks .m-sex { background: var(--in-sex); }
+.intim-lg { background: linear-gradient(90deg, color-mix(in srgb, var(--in-heat) 10%, transparent), color-mix(in srgb, var(--in-heat) 62%, transparent)); border-radius: 4px; }
+
+/* Verlauf */
+.intim-stat-grid .cycle-facts-list dd { white-space: normal; }
+.intim-chart .bar-solo { fill: var(--in-solo); }
+.intim-chart .bar-sex { fill: var(--in-sex); }
+.intim-chart .libido-line { fill: none; stroke: var(--in-heat); stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 5 4; }
+.intim-chart .libido-dot { fill: var(--surface); stroke: var(--in-heat); stroke-width: 2.5; }
+.intim-chart figcaption { justify-content: center; }
+.intim-chart figcaption > span { display: inline-flex; align-items: center; gap: .4rem; }
+.lg-line { width: 1.1rem; height: 0; border-radius: 0; border-top: 2.5px dashed var(--in-heat); }
+
+/* ---------- Libido-Selbsttest ---------- */
+.lt-title { margin: .25rem 0 .5rem; font-size: 1.7rem; }
+.lt-facts { list-style: none; margin: .75rem 0 1.1rem; padding: 0; display: grid; gap: .6rem; }
+.lt-facts li { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: .92rem; }
+.lt-facts .icon { width: 1.15rem; height: 1.15rem; color: var(--accent); margin-top: .15rem; }
+.lt-stage { position: relative; }
+.lt-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg, 22px); box-shadow: var(--shadow-soft); padding: 1.35rem 1.4rem; transition: opacity .28s ease, transform .32s cubic-bezier(.22, .8, .3, 1); }
+.lt-card.lt-enter { opacity: 0; }
+.lt-card.lt-enter.lt-forward { transform: translateX(28px); }
+.lt-card.lt-enter.lt-back { transform: translateX(-28px); }
+.lt-card.lt-enter.lt-deeper { transform: translateY(14px) scale(.985); }
+.lt-progress-row { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; font-weight: 700; }
+.lt-progress { margin: .4rem 0 .9rem; }
+.lt-progress > span { transition: width .35s ease; }
+.lt-period { margin: 0; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lt-question { margin: .35rem 0 .35rem; font-size: 1.35rem; line-height: 1.3; }
+.lt-hint { margin: 0 0 .5rem; }
+.lt-options { display: grid; gap: .45rem; margin: .85rem 0 1.1rem; }
+.lt-option {
+  display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem .9rem; text-align: left; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600;
+  transition: border-color .15s ease, background .15s ease, transform .12s ease;
+}
+.lt-option:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lt-option:active { transform: scale(.985); }
+.lt-option.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.lt-option.is-na { font-weight: 500; color: var(--muted); border-style: dashed; }
+.lt-dot { display: grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; font-size: .8rem; font-weight: 800; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--muted); transition: background .15s ease, color .15s ease; }
+.lt-option.is-on .lt-dot { background: var(--accent); color: var(--accent-ink); }
+.lt-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.lt-nav .lt-reset { margin: 0 auto; }
+
+.lt-score { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: center; margin: .5rem 0 1rem; }
+.lt-score p { margin: .2rem 0 0; }
+.lt-category { margin: 0; font-size: 1.45rem; line-height: 1.25; }
+.lt-ring { --p: 0; width: 7.5rem; height: 7.5rem; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), color-mix(in srgb, var(--accent) 14%, transparent) 0); }
+.lt-ring-inner { width: calc(100% - 1rem); height: calc(100% - 1rem); border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; }
+.lt-ring-big { font-family: var(--serif); font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); }
+.lt-ring-small { font-size: .72rem; font-weight: 700; color: var(--muted); }
+.lt-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; font-size: .68rem; font-weight: 700; text-align: center; color: var(--muted); }
+.lt-scale span { padding: .4rem .2rem; background: color-mix(in srgb, var(--accent) 8%, transparent); line-height: 1.2; }
+.lt-scale span:first-child { border-radius: 10px 0 0 10px; } .lt-scale span:last-child { border-radius: 0 10px 10px 0; }
+.lt-scale span.is-on { background: var(--accent); color: var(--accent-ink); }
+.lt-domains { display: grid; gap: .9rem; margin: .5rem 0 1.1rem; }
+.lt-domain p { margin: .3rem 0 0; }
+.lt-domain-head { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.lt-domain-pct { font-family: var(--serif); font-weight: 700; color: var(--accent); }
+.lt-bar { margin-top: .35rem; }
+.lt-bar > span { width: 0; transition: width .8s cubic-bezier(.22, .8, .3, 1); }
+.lt-result.is-shown .lt-bar > span { width: var(--w); }
+.lt-domain-spontaneous .lt-bar > span { background: #f08a5d; }
+.lt-domain-responsive .lt-bar > span { background: #9b7be0; }
+.lt-domain-thoughts .lt-bar > span { background: #e0577a; }
+.lt-profile { padding: 1rem 1.1rem; border-radius: 16px; background: color-mix(in srgb, #9b7be0 11%, var(--surface)); margin-bottom: 1rem; }
+.lt-profile h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.lt-profile p { margin: .3rem 0 0; }
+.lt-arousal { padding: .75rem .9rem; border-radius: 14px; border: 1px dashed var(--line); }
+.lt-disclaimer { padding: .9rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); font-size: .88rem; margin: 1rem 0; }
+.lt-disclaimer p { margin: 0 0 .45rem; } .lt-disclaimer p:last-child { margin: 0; }
+.lt-method { margin-top: 1rem; }
+.lt-method summary { cursor: pointer; font-weight: 700; }
+.lt-method ol { margin: .75rem 0 .5rem; padding-left: 1.2rem; display: grid; gap: .35rem; }
+
+@media (max-width: 64rem) { .intim-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .intim-today { grid-row: span 2; } }
+@media (max-width: 40rem) {
+  .intim-grid { grid-template-columns: minmax(0, 1fr); }
+  .intim-today { grid-row: auto; justify-items: stretch; text-align: left; }
+  .lt-card { padding: 1.1rem 1rem; }
+  .lt-question { font-size: 1.2rem; }
+  .lt-score { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .lt-scale { font-size: .6rem; }
+  .lt-nav .lt-reset { order: 3; flex-basis: 100%; margin-top: .25rem; }
+}
+@media (max-width: 24rem) { .intim-quick { grid-template-columns: 1fr; } .libido-step { font-size: .68rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .lt-card, .lt-bar > span, .lt-progress > span, .libido-step, .intim-quick-btn, .lt-option { transition: none; }
+}
+/* Intim – Feinschliff */
+.libido-test [hidden] { display: none !important; }
+.libido-test { scroll-margin-top: 5rem; }
+.cycle-card > h2.lt-title { margin: .25rem 0 .5rem; font-family: var(--serif); font-size: 1.7rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.intim-quick-btn { grid-template-columns: 1fr; gap: .15rem; align-content: start; }
+.intim-quick-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .2rem; }
+.intim-quick-btn strong { hyphens: manual; line-height: 1.2; }
+.intim-chart svg { max-width: 36rem; }
+.intim-chart .tick { font-size: 12px; }
+@media (max-width: 40rem) {
+  .intim-stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .intim-stat-grid .cycle-facts-list dd { text-align: right; }
+}

@@ -1,0 +1,48 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+  <p><a class="quiet-link" href="<%= item.id ? `/intimacy/day/${item.day}` : '/intimacy' %>">← Zurück</a></p>
+
+  <form class="cycle-card cycle-log intim-form" method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 class="cycle-label"><%= item.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag' %> <span class="muted small">– nur für dich</span></h2>
+
+    <fieldset class="field">
+      <legend>Was möchtest du eintragen?</legend>
+      <div class="choice-row">
+        <% for (const k of intim.KINDS) { %>
+          <label class="choice"><input type="radio" name="kind" value="<%= k.value %>" required <%= item.kind === k.value ? 'checked' : '' %>><span><span aria-hidden="true"><%= k.emoji %></span> <%= k.label %></span></label>
+        <% } %>
+      </div>
+    </fieldset>
+
+    <div class="form-grid">
+      <label class="field"><span>Datum</span><input type="date" name="day" value="<%= item.day %>" max="<%= today %>" required></label>
+      <label class="field"><span>Uhrzeit <span class="muted">(optional)</span></span><input type="time" name="at_time" value="<%= item.at_time || '' %>"></label>
+    </div>
+
+    <fieldset class="field intim-only-sex">
+      <legend>Wie war’s? <span class="muted">(optional, nur bei Sex)</span></legend>
+      <div class="choice-row">
+        <label class="choice"><input type="radio" name="rating" value="" <%= !item.rating ? 'checked' : '' %>><span>Keine Angabe</span></label>
+        <% for (const r of intim.RATINGS) { %>
+          <label class="choice"><input type="radio" name="rating" value="<%= r.value %>" <%= item.rating === r.value ? 'checked' : '' %>><span><%= r.label %></span></label>
+        <% } %>
+      </div>
+    </fieldset>
+
+    <label class="field"><span>Notiz <span class="muted">(optional)</span></span>
+      <textarea name="note" rows="3" maxlength="<%= intim.NOTE_MAX %>" placeholder="Nur für dich …"><%= item.note %></textarea>
+    </label>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Speichern</button>
+      <% if (item.id) { %>
+        <button class="link-button" type="submit" formaction="/intimacy/entries/<%= item.id %>/delete" formnovalidate data-confirm="Diesen Eintrag löschen?">Eintrag löschen</button>
+      <% } %>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

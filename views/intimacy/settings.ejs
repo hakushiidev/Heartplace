@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <section class="cycle-card" aria-labelledby="iset-priv">
+    <h2 id="iset-priv" class="cycle-label">Wer sieht das?</h2>
+    <p>Nur du. Dein Partner sieht weder Einträge noch Zahlen – auch nicht auf dem Dashboard, in der Statistik, in der Suche oder in Mitteilungen.</p>
+    <p class="muted small">Der Libido-Selbsttest wird nur in deinem Browser berechnet. Deine Antworten werden nirgends gespeichert oder übertragen.</p>
+  </section>
+
+  <section class="cycle-card" aria-labelledby="iset-exp">
+    <h2 id="iset-exp" class="cycle-label">Export</h2>
+    <p class="muted small"><%= counts.entries %> Einträge · <%= counts.days %> Tage mit Lust-Angabe</p>
+    <a class="button button-small button-secondary" href="/intimacy/export.csv">Als CSV herunterladen</a>
+  </section>
+
+  <form class="cycle-card cycle-danger" id="delete" method="post" action="/intimacy/delete-all">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 class="cycle-label">Alles löschen</h2>
+    <p class="muted small">Löscht alle Einträge und Lust-Angaben dieses Bereichs endgültig. Dein übriges Heartplace bleibt unverändert.</p>
+    <label class="check"><input type="checkbox" name="confirm" required><span>Ja, ich möchte alles in „Intim“ endgültig löschen.</span></label>
+    <div class="form-actions"><button class="button button-danger" type="submit" data-confirm="Wirklich alle Einträge endgültig löschen?">Alles löschen</button></div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

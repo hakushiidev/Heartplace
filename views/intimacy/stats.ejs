@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <div class="cycle-stat-grid intim-stat-grid">
+    <% for (const p of periods) { const s = p.sum; %>
+      <section class="cycle-card" aria-label="<%= p.label %>">
+        <h2 class="cycle-label"><%= p.label %></h2>
+        <dl class="cycle-facts-list">
+          <div><dt>✋ Selbstbefriedigung</dt><dd><%= s.solo %>× <span class="muted small">· <%= intim.fmt1(s.perWeek.solo) %>/Woche</span></dd></div>
+          <div><dt>❤️ Sex</dt><dd><%= s.sex %>× <span class="muted small">· <%= intim.fmt1(s.perWeek.sex) %>/Woche</span></dd></div>
+          <div><dt>Ø Lust</dt><dd><%= s.libidoAvg ? intim.fmt1(s.libidoAvg) : '–' %> <span class="muted small"><%= s.libidoDays ? `· ${s.libidoDays} Tage` : '' %></span></dd></div>
+          <% if (s.sexRating) { %><div><dt>Ø Bewertung Sex</dt><dd><%= intim.fmt1(s.sexRating) %> / 5</dd></div><% } %>
+        </dl>
+      </section>
+    <% } %>
+  </div>
+
+  <% const maxN = Math.max(1, ...weeks.map((w) => w.solo + w.sex)); const W = 480, H = 200, pad = 22, bw = (W - pad * 2) / weeks.length; %>
+  <section class="cycle-card" aria-labelledby="is-chart">
+    <h2 id="is-chart" class="cycle-label">Letzte 12 Wochen</h2>
+    <figure class="cycle-chart intim-chart">
+      <svg viewBox="0 0 <%= W %> <%= H + 24 %>" role="img" aria-label="Einträge und durchschnittliche Lust pro Woche">
+        <% for (let i = 0; i <= 4; i += 1) { const y = pad + (H - pad * 2) * i / 4; %><line class="grid" x1="<%= pad %>" x2="<%= W - pad %>" y1="<%= y %>" y2="<%= y %>"/><% } %>
+        <% const pts = []; weeks.forEach((w, i) => {
+             const x = pad + i * bw + bw * 0.18, bwi = bw * 0.64, scale = (H - pad * 2) / maxN;
+             const hs = w.solo * scale, hx = w.sex * scale, base = H - pad; %>
+          <% if (w.solo) { %><rect class="bar-solo" x="<%= x %>" y="<%= base - hs %>" width="<%= bwi %>" height="<%= hs %>" rx="3"><title><%= w.solo %>× Selbstbefriedigung</title></rect><% } %>
+          <% if (w.sex) { %><rect class="bar-sex" x="<%= x %>" y="<%= base - hs - hx %>" width="<%= bwi %>" height="<%= hx %>" rx="3"><title><%= w.sex %>× Sex</title></rect><% } %>
+          <% if (w.libido) pts.push(`${(x + bwi / 2).toFixed(1)},${(pad + (H - pad * 2) * (5 - w.libido) / 4).toFixed(1)}`); %>
+          <% if (i % 2 === 0) { %><text class="tick" x="<%= x + bwi / 2 %>" y="<%= H + 4 %>" text-anchor="middle"><%= time.formatShort(w.from).replace(/^\w+, /, '') %></text><% } %>
+        <% }); %>
+        <% if (pts.length > 1) { %><polyline class="libido-line" points="<%= pts.join(' ') %>"/><% } %>
+        <% for (const p of pts) { const [cx, cy] = p.split(','); %><circle class="libido-dot" cx="<%= cx %>" cy="<%= cy %>" r="4"/><% } %>
+      </svg>
+      <figcaption class="cycle-legend">
+        <span><span class="lg" style="background: var(--in-solo)"></span>Selbstbefriedigung</span>
+        <span><span class="lg" style="background: var(--in-sex)"></span>Sex</span>
+        <span><span class="lg lg-line"></span>Ø Lust (1–5)</span>
+      </figcaption>
+    </figure>
+    <p class="muted small">Es gibt kein „richtig“ oder „zu viel/zu wenig“ – die Zahlen sind nur für dich, zum Wiedererkennen von Mustern.</p>
+  </section>
+</main>
+<%- include('../partials/foot') %>

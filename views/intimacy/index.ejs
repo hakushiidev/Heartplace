@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide cycle intim">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <div class="cycle-grid intim-grid">
+    <section class="cycle-card intim-today" aria-labelledby="it-today">
+      <h2 id="it-today" class="cycle-label">Heute</h2>
+      <p class="cycle-lead">Wie viel Lust hast du heute?</p>
+      <%- include('_libido-form', { lDay: today, lLevel: todayLevel, lBack: '/intimacy' }) %>
+      <div class="intim-quick">
+        <% for (const k of intim.KINDS) { const n = todayEntries.filter((e) => e.kind === k.value).length; %>
+          <form method="post" action="/intimacy/quick">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="kind" value="<%= k.value %>">
+            <button class="intim-quick-btn kind-<%= k.value %>" type="submit">
+              <span class="intim-quick-top" aria-hidden="true"><span class="intim-quick-emoji"><%= k.emoji %></span><span class="intim-plus">+</span></span>
+              <strong><%- k.value === 'solo' ? 'Selbst&shy;befriedigung' : k.label %></strong>
+              <span class="small"><%= n ? `heute ${n}×` : 'jetzt eintragen' %></span>
+            </button>
+          </form>
+        <% } %>
+      </div>
+      <p class="muted small">Ein Tippen trägt „jetzt“ ein. Mit Uhrzeit, Bewertung oder Notiz: <a href="/intimacy/new">ausführlich eintragen</a>.</p>
+    </section>
+
+    <section class="cycle-card intim-sum" aria-labelledby="it-sum">
+      <h2 id="it-sum" class="cycle-label">Letzte 30 Tage</h2>
+      <dl class="cycle-facts-list">
+        <div><dt>✋ Selbstbefriedigung</dt><dd><%= sum.solo %>×</dd></div>
+        <div><dt>❤️ Sex</dt><dd><%= sum.sex %>×</dd></div>
+        <div><dt>Ø Lust</dt><dd><%= sum.libidoAvg ? `${intim.fmt1(sum.libidoAvg)} · ${intim.levelLabel(sum.libidoAvg)}` : '–' %></dd></div>
+      </dl>
+      <a class="quiet-link" href="/intimacy/stats">Zum Verlauf →</a>
+    </section>
+
+    <section class="cycle-card intim-recent" aria-labelledby="it-recent">
+      <h2 id="it-recent" class="cycle-label">Zuletzt</h2>
+      <% if (!recent.length) { %>
+        <p class="muted small">Noch keine Einträge. Alles, was du hier einträgst, siehst nur du.</p>
+      <% } else { %>
+        <ul class="intim-list"><% for (const e of recent) { %><%- include('_entry', { e, showDay: true }) %><% } %></ul>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="cycle-card cycle-cal" aria-labelledby="it-cal">
+    <div class="cycle-cal-head">
+      <a class="icon-button" href="/intimacy?month=<%= prevMonth %>" aria-label="Vorheriger Monat">‹</a>
+      <h2 id="it-cal"><%= monthLabel %></h2>
+      <a class="icon-button" href="/intimacy?month=<%= nextMonth %>" aria-label="Nächster Monat">›</a>
+      <% if (month !== today.slice(0, 7)) { %><a class="quiet-link cycle-cal-today" href="/intimacy">Heute</a><% } %>
+    </div>
+    <div class="cycle-month" role="grid" aria-labelledby="it-cal">
+      <div class="cycle-week cycle-weekdays" role="row">
+        <% for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) { %><span role="columnheader"><%= w %></span><% } %>
+      </div>
+      <% for (const week of weeks) { %>
+        <div class="cycle-week" role="row">
+          <% for (const d of week) {
+               const c = d.counts;
+               const cls = ['cday', d.outside && 'is-outside', d.today && 'is-today', d.level && `lv-${d.level}`].filter(Boolean).join(' ');
+               const label = [time.formatDate(d.day, { weekday: true }), c.solo && `Selbstbefriedigung ${c.solo}×`, c.sex && `Sex ${c.sex}×`,
+                 d.level && `Lust: ${intim.LIBIDO[d.level - 1].label}`, d.today && 'heute'].filter(Boolean).join(', '); %>
+            <a role="gridcell" class="<%= cls %>" href="/intimacy/day/<%= d.day %>" aria-label="<%= label %>"<%- d.today ? ' aria-current="date"' : '' %>>
+              <span class="cday-num"><%= d.num %></span>
+              <% if (c.solo || c.sex) { %>
+                <span class="intim-marks" aria-hidden="true"><% if (c.solo) { %><i class="m-solo"></i><% } %><% if (c.sex) { %><i class="m-sex"></i><% } %></span>
+              <% } %>
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+    <ul class="cycle-legend" aria-label="Legende">
+      <li><span class="intim-marks"><i class="m-solo"></i></span>Selbstbefriedigung</li>
+      <li><span class="intim-marks"><i class="m-sex"></i></span>Sex</li>
+      <li><span class="lg intim-lg"></span>Lust (je kräftiger, desto mehr)</li>
+      <li><span class="lg lg-today"></span>heute</li>
+    </ul>
+  </section>
+</main>
+<%- include('../partials/foot') %>

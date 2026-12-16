@@ -9,6 +9,8 @@ const REQUIRED = {
   // 013
   cycle_periods: ['id', 'user_id', 'start_date', 'end_date', 'created_at', 'updated_at'],
   cycle_days: ['user_id', 'day', 'flow', 'mood', 'symptoms', 'note', 'updated_at'],
+  intimacy_entries: ['id', 'user_id', 'day', 'kind', 'at_time', 'rating', 'note', 'created_at', 'updated_at'],
+  intimacy_libido: ['user_id', 'day', 'level', 'updated_at'],
   couples: ['id', 'created_at', 'user_a_id', 'user_b_id', 'dissolved_at', 'together_since'],
   couple_invites: ['code', 'inviter_id', 'created_at', 'expires_at'],
   media: ['id', 'owner_id', 'purpose', 'storage_key', 'variants', 'width', 'height', 'bytes', 'visibility', 'created_at'],

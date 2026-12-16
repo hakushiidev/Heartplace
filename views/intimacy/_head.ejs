@@ -1,0 +1,13 @@
+<div class="cycle-head">
+  <div>
+    <h1 class="cycle-title"><span class="cycle-title-icon intim-icon"><%- icon('flame') %></span> Intim</h1>
+    <p class="cycle-private"><%- icon('lock') %> Privat – nur für dich sichtbar, auch nicht für deinen Partner</p>
+  </div>
+  <a class="button button-small" href="/intimacy/new">Eintragen</a>
+</div>
+<nav class="cycle-tabs" aria-label="Intim">
+  <a href="/intimacy" <%- tab === 'overview' ? 'aria-current="page"' : '' %>>Übersicht</a>
+  <a href="/intimacy/stats" <%- tab === 'stats' ? 'aria-current="page"' : '' %>>Verlauf</a>
+  <a href="/intimacy/test" <%- tab === 'test' ? 'aria-current="page"' : '' %>>Libido-Test</a>
+  <a href="/intimacy/settings" aria-label="Daten" <%- tab === 'settings' ? 'aria-current="page"' : '' %>><%- icon('gear') %><span class="tab-text">Daten</span></a>
+</nav>

@@ -1,0 +1,12 @@
+<%# Lust an einem Tag: fünf Stufen, erneutes Tippen entfernt die Angabe %>
+<form method="post" action="/intimacy/libido" class="libido-scale" aria-label="Lust am <%= time.formatDate(lDay) %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="day" value="<%= lDay %>">
+  <input type="hidden" name="back" value="<%= lBack %>">
+  <% for (const l of intim.LIBIDO) { const on = lLevel === l.value; %>
+    <button type="submit" name="level" value="<%= on ? '' : l.value %>" class="libido-step lv-<%= l.value %><%= on ? ' is-on' : '' %>" aria-pressed="<%= on %>">
+      <span class="libido-bar" aria-hidden="true"><% for (let i = 1; i <= 5; i += 1) { %><i<%- i <= l.value ? ' class="f"' : '' %>></i><% } %></span>
+      <span><%= l.label %></span>
+    </button>
+  <% } %>
+</form>
