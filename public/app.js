@@ -502,7 +502,10 @@ function initDynamic(root = document) {
   initMaps(root);
   initQuizForm(root);
   initDropzones(root);
+  initFilterbars(root);
   enhanceSelects(root);
+  // Zeitleisten zeigen zuerst das Neueste (rechts)
+  for (const el of root.querySelectorAll('[data-scroll-end]')) el.scrollLeft = el.scrollWidth;
   // Beim ersten Laden verbindet das schon der Code ganz oben
   for (const input of root === document ? [] : root.querySelectorAll('input[type=file][data-autosubmit]')) {
     if (input.dataset.bound) continue;
@@ -922,6 +925,55 @@ const dropdown = (() => {
   return { enhance };
 })();
 
+// ---------- Filterleisten: Suche sichtbar, Rest einklappbar, sofort anwenden ----------
+function initFilterbars(root) {
+  for (const form of root.querySelectorAll('form.filterbar')) {
+    if (form.dataset.enhanced) continue;
+    form.dataset.enhanced = '1';
+    const search = form.querySelector('.filter-search');
+    const submit = form.querySelector('button[type=submit]');
+    const reset = [...form.querySelectorAll('a.quiet-link')].find((a) => /zurücksetzen/i.test(a.textContent));
+    const rest = [...form.children].filter((el) => el !== search && el !== submit && el !== reset
+      && !(el.matches('input[type=hidden]')) && !el.matches('.tag-active'));
+    if (!rest.length) continue;
+
+    const selects = rest.flatMap((el) => (el.matches('select') ? [el] : [...el.querySelectorAll('select')]));
+    const checks = rest.flatMap((el) => [...el.querySelectorAll('input[type=checkbox], input[type=radio]:checked')]);
+    const others = rest.flatMap((el) => [...el.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden])')]);
+    const active = selects.filter((s) => s.selectedIndex > 0).length
+      + checks.filter((c) => c.type === 'checkbox' && c.checked).length
+      + others.filter((i) => i.value).length;
+
+    const panel = document.createElement('div');
+    panel.className = 'filter-more';
+    panel.id = `filter-more-${Math.random().toString(36).slice(2, 8)}`;
+    for (const el of rest) panel.append(el);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'filter-toggle';
+    toggle.setAttribute('aria-controls', panel.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+      + `<span>Filter</span>${active ? `<b class="filter-count">${active}</b>` : ''}`;
+    toggle.addEventListener('click', () => {
+      const open = form.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    if (search) search.after(toggle); else form.prepend(toggle);
+    toggle.after(panel);
+    if (reset) { reset.classList.add('filter-reset'); panel.after(reset); }
+    if (submit) { submit.classList.add('filter-submit'); panel.append(submit); }
+    form.classList.add('is-enhanced');
+
+    // Auswahl wirkt sofort – der Knopf „Filtern“ entfällt.
+    form.addEventListener('change', (e) => {
+      if (e.target.matches('select, input[type=checkbox], input[type=radio], input[type=date], input[type=month]')) form.requestSubmit();
+    });
+  }
+}
+
 function enhanceSelects(root) {
   for (const select of root.querySelectorAll('select')) dropdown.enhance(select);
 }
@@ -930,8 +982,8 @@ initDynamic(document);
 
 // ---------- Wischgeste (mobil): zwischen Tabs bzw. Bereichen wechseln ----------
 (() => {
-  const main = document.getElementById('main');
-  if (!main || !('ontouchstart' in window)) return;
+  if (!document.getElementById('main') || !('ontouchstart' in window)) return;
+  let main = null;
   const mobile = window.matchMedia('(max-width: 52rem)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const BLOCK = 'input, textarea, select, [contenteditable], .leaflet-container, canvas, .dd-list, .subnav, '
@@ -962,8 +1014,10 @@ initDynamic(document);
   let dx = 0;
   let locked = null;
 
-  main.addEventListener('touchstart', (e) => {
+  document.addEventListener('touchstart', (e) => {
     start = null;
+    main = e.target.closest && e.target.closest('main#main');
+    if (!main) return;
     if (!mobile.matches || e.touches.length !== 1 || document.querySelector('dialog[open]')) return;
     const t = e.target;
     if (t.closest(BLOCK) || scrollsSideways(t)) return;
@@ -974,7 +1028,7 @@ initDynamic(document);
     locked = null;
   }, { passive: true });
 
-  main.addEventListener('touchmove', (e) => {
+  document.addEventListener('touchmove', (e) => {
     if (!start) return;
     const x = e.touches[0].clientX - start.x;
     const y = e.touches[0].clientY - start.y;
@@ -1006,7 +1060,7 @@ initDynamic(document);
     }
   }
 
-  main.addEventListener('touchend', () => {
+  document.addEventListener('touchend', () => {
     if (!start || locked !== 'x') { start = null; return; }
     const { links, index } = start.list;
     start = null;
@@ -1016,5 +1070,5 @@ initDynamic(document);
     if (dx >= threshold && index > 0) go = { href: links[index - 1].href, dir: 'back' };
     release(go);
   });
-  main.addEventListener('touchcancel', () => { if (start) release(null); start = null; });
+  document.addEventListener('touchcancel', () => { if (start) release(null); start = null; });
 })();

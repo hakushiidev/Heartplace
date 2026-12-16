@@ -13,9 +13,14 @@
   <% for (const [gi, g] of groups.entries()) { %>
     <section class="bento-group" <%- g.title ? `aria-labelledby="bg-${gi}"` : `aria-label="${section.label}"` %>>
       <% if (g.title) { %><h2 class="bento-title" id="bg-<%= gi %>"><%= g.title %></h2><% } %>
+      <% /* Am Handy: eine allein stehende kleine Kachel wird zur Zeile */
+         const mRow = new Set(); let run = [];
+         const flush = () => { if (run.length % 2) mRow.add(run[run.length - 1]); run = []; };
+         for (const t of g.tiles) { if (t.size === 'normal' || t.size === 'tall') run.push(t.key); else flush(); }
+         flush(); %>
       <ul class="bento">
         <% for (const t of g.tiles) { const st = stats[t.key] || {}; const pv = st.preview; %>
-          <li class="tile tile-<%= t.size %> tile-<%= t.key %>">
+          <li class="tile tile-<%= t.size %> tile-<%= t.key %><%= mRow.has(t.key) ? ' tile-mrow' : '' %>">
             <a class="tile-link" href="<%= t.path %>">
               <span class="tile-top">
                 <span class="tile-icon"><%- icon(t.icon) %></span>

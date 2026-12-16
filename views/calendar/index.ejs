@@ -56,7 +56,7 @@
     <ol class="cal-agenda cal-agenda-mobile">
       <% for (const d of days.filter((x) => x.inMonth && x.items.length)) { %>
         <li>
-          <a class="cal-agenda-day<%= d.date === today ? ' is-today' : '' %>" href="/calendar?view=day&date=<%= d.date %>"><%= formatDate(d.date, { weekday: true, year: false }) %></a>
+          <a class="cal-agenda-day<%= d.date === today ? ' is-today' : '' %>" href="/calendar?view=day&date=<%= d.date %>" aria-label="<%= formatDate(d.date, { weekday: true, year: false }) %>"><%= d.date === today ? 'Heute' : time.formatShort(d.date) %></a>
           <div class="cal-agenda-items"><% for (const i of d.items) { entry(i); } %></div>
         </li>
       <% } %>

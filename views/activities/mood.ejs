@@ -38,7 +38,7 @@
         <% for (const r of [30, 90, 365]) { %><a class="segment" href="/mood?range=<%= r %>" aria-pressed="<%= range === r %>"><%= r === 365 ? '1 Jahr' : `${r} Tage` %></a><% } %>
       </div>
     </div>
-    <div class="mood-lanes" role="table" aria-label="Stimmung der letzten 30 Tage">
+    <div class="mood-lanes" data-scroll-end role="table" aria-label="Stimmung der letzten 30 Tage">
       <% const lanes = [['Du', laneMine]]; if (partner) lanes.push([partner.display_name, lanePartner]); %>
       <% for (const [who, lane] of lanes) { %>
         <div class="mood-lane" role="row">

@@ -1601,3 +1601,131 @@ html:active-view-transition-type(fade)::view-transition-new(hp-main) { animation
   @view-transition { navigation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---------- Filterleisten (aufgeräumt) ---------- */
+.filterbar.is-enhanced { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.filterbar.is-enhanced .filter-search { flex: 1 1 12rem; min-width: 0; }
+.filter-toggle {
+  display: none; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 1rem;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.filter-toggle svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.filter-toggle[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.filter-count {
+  display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem;
+  border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: .75rem;
+}
+.filter-more { display: contents; }
+.filterbar.is-enhanced .filter-submit { display: none; }
+@media (max-width: 52rem) {
+  .filter-toggle { display: inline-flex; }
+  .filterbar.is-enhanced .filter-search { flex: 1 1 0; }
+  .filter-more { display: none; }
+  .filterbar.is-open .filter-more {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex-basis: 100%;
+    padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    animation: filter-in .18s ease;
+  }
+  .filterbar.is-open .filter-more > label:not(.check), .filterbar.is-open .filter-more .dd { flex: 1 1 9rem; }
+  .filterbar.is-open .filter-more .dd { width: 100%; }
+}
+@keyframes filter-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .filterbar.is-open .filter-more { animation: none; } }
+@media (max-width: 52rem) { .filterbar.is-enhanced .filter-reset { flex-basis: 100%; font-size: .9rem; } }
+
+/* ---------- Hubs am Handy: kompakter, ohne Leerflächen ---------- */
+@media (max-width: 52rem) {
+  .hub-hero { padding: .9rem 1rem; gap: .85rem; margin-top: .25rem; }
+  .hub-hero::after { font-size: 6rem; bottom: -1.6rem; }
+  .hub-hero-icon { width: 2.75rem; height: 2.75rem; border-radius: 15px; }
+  .hub-hero-icon .icon { width: 1.3rem; height: 1.3rem; }
+  .hub-hero h1 { font-size: 1.55rem; }
+  .hub-hero p { font-size: .88rem; line-height: 1.4; }
+
+  .bento { grid-auto-rows: auto; }
+  .tile-tall { grid-row: auto; }
+  .tile .tile-link { min-height: 6.25rem; }
+  /* Breite (und allein stehende) Kacheln werden zu schlanken Zeilen */
+  .tile-mrow { grid-column: span 2; }
+  .tile.tile-wide .tile-link, .tile.tile-mrow .tile-link {
+    min-height: 4.25rem; display: grid; grid-template-columns: auto 1fr auto; align-content: center;
+    column-gap: .8rem; row-gap: .1rem; padding: .7rem .9rem;
+  }
+  .tile-wide .tile-top, .tile-mrow .tile-top { grid-column: 1; grid-row: 1 / span 2; margin: 0; padding: 0; }
+  .tile-wide .tile-title, .tile-mrow .tile-title,
+  .tile-wide .tile-stat, .tile-mrow .tile-stat { grid-column: 2; }
+  .tile-wide .tile-go, .tile-mrow .tile-go { display: block; position: static; grid-column: 3; grid-row: 1 / span 2; align-self: center; opacity: .55; transform: none; }
+  .tile-wide .tile-link::after, .tile-mrow .tile-link::after { display: none; }
+  .tile-wide .tile-badge, .tile-mrow .tile-badge { position: absolute; top: 50%; right: 2.4rem; transform: translateY(-50%); }
+  .tile-wide .tile-link:not(:has(.tile-stat)) .tile-title,
+  .tile-mrow .tile-link:not(:has(.tile-stat)) .tile-title { grid-row: 1 / span 2; align-self: center; }
+  .tile-tall .tile-link { background: var(--surface); }
+  .tile-tall .tile-link::after { display: none; }
+}
+
+/* ---------- Dashboard am Handy: kompakter ---------- */
+@media (max-width: 52rem) {
+  .widget .photo-frame, .widget.is-tall .photo-frame { aspect-ratio: 16 / 10; }
+  /* Erinnerungen als wischbare Leiste */
+  .widget-memories .mini-cards {
+    display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: .7rem;
+    margin-inline: -1rem; padding: 0 1rem .35rem; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .widget-memories .mini-cards::-webkit-scrollbar { display: none; }
+  .widget-memories .mini-cards > li { flex: 0 0 42%; scroll-snap-align: start; scroll-margin-left: 1rem; }
+  .widget-memories .mini-cards strong { font-size: .92rem; line-height: 1.25; }
+  .widget.fit-half { align-content: start; }
+}
+
+/* Kalender-Liste am Handy: eine Karte, Tage als Zeilen */
+@media (max-width: 52rem) {
+  .cal-agenda-mobile {
+    gap: 0; margin-top: 1rem; padding: .25rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .cal-agenda-mobile > li {
+    display: grid; grid-template-columns: 5.2rem 1fr; gap: .6rem; align-items: start;
+    padding: .7rem 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  }
+  .cal-agenda-mobile > li + li { border-top: 1px solid var(--line); }
+  .cal-agenda-mobile .cal-agenda-day { padding: .3rem 0; font-size: .88rem; font-weight: 700; color: var(--muted); }
+  .cal-agenda-mobile .cal-agenda-day.is-today { color: var(--accent); }
+  .cal-agenda-mobile .cal-agenda-items { justify-items: stretch; }
+}
+
+/* Abhak-Knopf auf Listenkarten */
+.card-top .card-title { flex: 1; min-width: 0; }
+.card-check-form { position: relative; z-index: 1; flex: none; }
+.card-check {
+  display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; margin: -.05rem 0 0;
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 50%;
+  background: var(--surface); color: transparent; cursor: pointer; padding: 0;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.card-check .icon { width: 1rem; height: 1rem; stroke-width: 2.6; }
+button.card-check:hover, button.card-check:focus-visible { color: var(--accent); border-color: var(--accent); }
+button.card-check:active { transform: scale(.9); }
+.card-check.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (pointer: coarse) { .card-check { width: 2.1rem; height: 2.1rem; } }
+@media (prefers-reduced-motion: reduce) { .card-check { transition: none; } }
+.card:has(.card-check-form, .card-check) .card-body > :not(.card-top) { padding-left: 2.55rem; }
+@media (pointer: coarse) { .card:has(.card-check-form, .card-check) .card-body > :not(.card-top) { padding-left: 2.7rem; } }
+
+/* Stimmungseinträge: Aktionen unter dem Text statt daneben */
+.mood-entry { grid-template-columns: auto minmax(0, 1fr); row-gap: .35rem; }
+.mood-entry p { margin: 0; }
+.mood-entry > div:not(.row-actions) { display: grid; gap: .2rem; }
+.mood-entry .row-actions { grid-column: 2; display: flex; align-items: center; gap: .75rem; justify-content: flex-start; }
+.mood-entry .row-actions .icon-button { margin-left: auto; }
+.mood-entry .row-actions > form:last-child { margin-left: auto; }
+
+/* Statistik am Handy: 3 Spalten, kompakte Zahlen-Kacheln */
+@media (max-width: 52rem) {
+  .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .stat-tile { padding: .7rem .65rem; gap: .1rem; min-height: 0; }
+  .stat-tile .stat-icon { display: none; }
+  .stat-tile .stat-num { font-size: 1.45rem; }
+  .stat-tile .stat-label { font-size: .74rem; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; }
+}

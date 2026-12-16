@@ -85,6 +85,18 @@
           <% } %>
           <div class="card-body">
             <div class="card-top">
+              <% if (def.status && def.status.done) { const doneLabel = def.status.options.find((o) => o.value === def.status.done).label; %>
+                <% if (done) { %>
+                  <span class="card-check is-on" title="<%= doneLabel %>"><%- icon('check') %></span>
+                <% } else { %>
+                  <form method="post" action="<%= def.path %>/<%= item.id %>/status" class="card-check-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="<%= def.status.done %>">
+                    <input type="hidden" name="back" value="<%= originalUrl %>">
+                    <button class="card-check" type="submit" aria-label="„<%= item.title %>“ als „<%= doneLabel %>“ markieren" title="Als „<%= doneLabel %>“ markieren"><%- icon('check') %></button>
+                  </form>
+                <% } %>
+              <% } %>
               <h2 class="card-title"><a href="<%= def.path %>/<%= item.id %>"><%= item.title %></a></h2>
               <% if (def.favorite) { %>
                 <form method="post" action="<%= def.path %>/<%= item.id %>/favorite">
@@ -106,7 +118,7 @@
               <p class="card-meta"><% meta.forEach((m, i) => { %><span class="<%= m.cls || '' %>"><%= m.text %></span><% }) %></p>
             <% } %>
             <div class="badges">
-              <% if (def.status) { %>
+              <% if (def.status && item[def.status.field] !== 'open') { %>
                 <span class="badge badge-status badge-<%= item[def.status.field] %>"><%= (def.status.options.find((o) => o.value === item[def.status.field]) || {}).label %></span>
               <% } %>
               <% for (const f of def.fields.filter((x) => x.badge)) { const v = fieldsHelper.display(f, item[f.name], ctx); if (v) { %>
@@ -119,14 +131,6 @@
             </div>
             <% if (item.tags && item.tags.length) { %>
               <p class="tags"><% for (const t of item.tags) { %><a class="tag" href="<%= def.path %>?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% } %></p>
-            <% } %>
-            <% if (def.status && def.status.done && !done) { %>
-              <form method="post" action="<%= def.path %>/<%= item.id %>/status" class="card-quick">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <input type="hidden" name="status" value="<%= def.status.done %>">
-                <input type="hidden" name="back" value="<%= originalUrl %>">
-                <button class="link-button" type="submit">Als „<%= def.status.options.find((o) => o.value === def.status.done).label %>“ markieren</button>
-              </form>
             <% } %>
           </div>
         </li>
