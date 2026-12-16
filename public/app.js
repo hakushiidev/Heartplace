@@ -927,3 +927,94 @@ function enhanceSelects(root) {
 }
 
 initDynamic(document);
+
+// ---------- Wischgeste (mobil): zwischen Tabs bzw. Bereichen wechseln ----------
+(() => {
+  const main = document.getElementById('main');
+  if (!main || !('ontouchstart' in window)) return;
+  const mobile = window.matchMedia('(max-width: 52rem)');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const BLOCK = 'input, textarea, select, [contenteditable], .leaflet-container, canvas, .dd-list, .subnav, '
+    + '[data-no-swipe], [data-wheel], [data-puzzle], .puzzle-board, [data-pet], dialog';
+
+  function scrollsSideways(el) {
+    for (; el && el !== main; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 2) {
+        const ox = getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+    }
+    return false;
+  }
+
+  // Liste, in der geblättert wird: Tabs des Bereichs oder die Hauptbereiche.
+  function targets() {
+    const here = location.pathname.replace(/\/$/, '') || '/';
+    const same = (a) => (new URL(a.href).pathname.replace(/\/$/, '') || '/') === here;
+    const sub = [...document.querySelectorAll('.subnav a')];
+    if (sub.length && sub.some(same)) return { links: sub, index: sub.findIndex(same) };
+    const nav = [...document.querySelectorAll('.bottomnav a')];
+    if (nav.some(same)) return { links: nav, index: nav.findIndex(same) };
+    return null;
+  }
+
+  let start = null;
+  let dx = 0;
+  let locked = null;
+
+  main.addEventListener('touchstart', (e) => {
+    start = null;
+    if (!mobile.matches || e.touches.length !== 1 || document.querySelector('dialog[open]')) return;
+    const t = e.target;
+    if (t.closest(BLOCK) || scrollsSideways(t)) return;
+    const list = targets();
+    if (!list) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY, list };
+    dx = 0;
+    locked = null;
+  }, { passive: true });
+
+  main.addEventListener('touchmove', (e) => {
+    if (!start) return;
+    const x = e.touches[0].clientX - start.x;
+    const y = e.touches[0].clientY - start.y;
+    if (!locked) {
+      if (Math.abs(x) < 12 && Math.abs(y) < 12) return;
+      locked = Math.abs(x) > Math.abs(y) * 1.4 ? 'x' : 'y';
+      if (locked === 'y') { start = null; return; }
+      document.documentElement.classList.add('is-swiping');
+    }
+    dx = x;
+    const { links, index } = start.list;
+    const edge = (x > 0 && index <= 0) || (x < 0 && index >= links.length - 1);
+    if (!reduced.matches) {
+      const pull = edge ? x * 0.12 : x * 0.35;
+      main.style.transform = `translateX(${pull}px)`;
+      main.style.opacity = String(1 - Math.min(Math.abs(pull) / 400, 0.35));
+    }
+  }, { passive: true });
+
+  function release(go) {
+    document.documentElement.classList.remove('is-swiping');
+    main.classList.add('swipe-release');
+    main.style.transform = '';
+    main.style.opacity = '';
+    setTimeout(() => main.classList.remove('swipe-release'), 250);
+    if (go) {
+      try { sessionStorage.setItem('hp-vt-dir', go.dir); } catch { /* ignore */ }
+      window.location.href = go.href;
+    }
+  }
+
+  main.addEventListener('touchend', () => {
+    if (!start || locked !== 'x') { start = null; return; }
+    const { links, index } = start.list;
+    start = null;
+    const threshold = Math.min(90, window.innerWidth * 0.22);
+    let go = null;
+    if (dx <= -threshold && index < links.length - 1) go = { href: links[index + 1].href, dir: 'forward' };
+    if (dx >= threshold && index > 0) go = { href: links[index - 1].href, dir: 'back' };
+    release(go);
+  });
+  main.addEventListener('touchcancel', () => { if (start) release(null); start = null; });
+})();

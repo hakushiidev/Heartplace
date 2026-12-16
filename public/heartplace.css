@@ -1553,3 +1553,51 @@ input[type=time]::-webkit-datetime-edit-minute-field:focus { background: var(--a
 .cycle-actions .button { white-space: normal; text-align: center; max-width: 100%; height: auto; }
 .cycle-stat-block { min-width: 0; }
 @media (max-width: 24rem) { .cycle-stat-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Seitenübergänge (View Transitions) ---------- */
+@view-transition { navigation: auto; }
+.topbar { view-transition-name: hp-topbar; }
+.bottomnav { view-transition-name: hp-bottomnav; }
+.subnav { view-transition-name: hp-subnav; }
+#main { view-transition-name: hp-main; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(hp-topbar),
+::view-transition-group(hp-bottomnav),
+::view-transition-group(hp-subnav) { animation-duration: .28s; z-index: 2; }
+::view-transition-old(hp-subnav),
+::view-transition-new(hp-subnav) { animation-duration: .2s; }
+
+::view-transition-group(hp-main) { animation-duration: .3s; }
+::view-transition-old(hp-main),
+::view-transition-new(hp-main) {
+  animation-duration: .3s;
+  animation-timing-function: cubic-bezier(.22, .8, .3, 1);
+}
+html:active-view-transition-type(forward)::view-transition-old(hp-main) { animation-name: hp-out-left; }
+html:active-view-transition-type(forward)::view-transition-new(hp-main) { animation-name: hp-in-right; }
+html:active-view-transition-type(back)::view-transition-old(hp-main) { animation-name: hp-out-right; }
+html:active-view-transition-type(back)::view-transition-new(hp-main) { animation-name: hp-in-left; }
+html:active-view-transition-type(deeper)::view-transition-old(hp-main) { animation-name: hp-fade-out; }
+html:active-view-transition-type(deeper)::view-transition-new(hp-main) { animation-name: hp-rise-in; }
+html:active-view-transition-type(up)::view-transition-old(hp-main) { animation-name: hp-sink-out; }
+html:active-view-transition-type(up)::view-transition-new(hp-main) { animation-name: hp-fade-in; }
+html:active-view-transition-type(fade)::view-transition-old(hp-main) { animation-name: hp-fade-out; animation-duration: .18s; }
+html:active-view-transition-type(fade)::view-transition-new(hp-main) { animation-name: hp-fade-in; animation-duration: .18s; }
+
+@keyframes hp-out-left { to { transform: translateX(-18%); opacity: 0; } }
+@keyframes hp-out-right { to { transform: translateX(18%); opacity: 0; } }
+@keyframes hp-in-right { from { transform: translateX(22%); opacity: 0; } }
+@keyframes hp-in-left { from { transform: translateX(-22%); opacity: 0; } }
+@keyframes hp-fade-out { to { opacity: 0; } }
+@keyframes hp-fade-in { from { opacity: 0; } }
+@keyframes hp-rise-in { from { transform: translateY(1.25rem) scale(.985); opacity: 0; } }
+@keyframes hp-sink-out { to { transform: translateY(1.25rem) scale(.985); opacity: 0; } }
+
+/* Wischgeste: Inhalt folgt dem Finger leicht */
+.is-swiping #main { transition: none; }
+#main.swipe-release { transition: transform .22s ease, opacity .22s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,6 +1,11 @@
 <% const ds = locals.design || {}; const dark = ds.palette === 'midnight'; %>
 <!DOCTYPE html>
-<html lang="de" data-theme="<%= dark ? 'dark' : (ds.theme || locals.theme || 'system') %>" data-palette="<%= ds.palette || 'strawberry' %>"
+<% const vtOrder = ['home', 'memories', 'planner', 'activities', 'world', 'profile'];
+   const vtLoc = locals.location; const vtSec = locals.nav || (vtLoc && vtLoc.section) || '';
+   const vtItems = vtLoc && sections[vtLoc.section] ? sections[vtLoc.section].items : [];
+   const vtSub = vtLoc && vtLoc.item ? vtItems.findIndex((it) => it.key === vtLoc.item) + 1 : 0;
+   const vtDepth = String(locals.originalUrl || '/').split('?')[0].split('/').filter(Boolean).length; %>
+<html lang="de" data-sec="<%= vtOrder.indexOf(vtSec) %>" data-sub="<%= vtSub %>" data-depth="<%= vtDepth %>" data-theme="<%= dark ? 'dark' : (ds.theme || locals.theme || 'system') %>" data-palette="<%= ds.palette || 'strawberry' %>"
   data-font="<%= ds.font || 'classic' %>" data-bg="<%= ds.background || 'hearts' %>" data-decor="<%= ds.decor || 'hearts' %>"
   data-icons="<%= ds.icons || 'line' %>" data-widgets="<%= ds.widgets || 'soft' %>"
   <% const styles = []; if (ds.accent) styles.push(`--accent-user: ${ds.accent}`); if (ds.background === 'custom' && ds.backgroundMedia) styles.push(`--bg-image: url(/media/${ds.backgroundMedia}/1600)`); %>
@@ -16,5 +21,6 @@
   <% if (locals.map) { %><link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><% } %>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/heartplace.css">
+  <script src="/vt.js"></script>
 </head>
 <body<% if (locals.user) { %> data-user="<%= user.id %>"<% if (user.couple_id) { %> data-live<% } %><% } %>>
