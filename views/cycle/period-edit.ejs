@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+  <p><a class="quiet-link" href="<%= backTo %>">← Zurück</a></p>
+  <form class="cycle-card form-grid" method="post" action="/cycle/periods/<%= p.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="back" value="<%= backTo %>">
+    <h2 class="field-wide">Periode bearbeiten</h2>
+    <% if (error) { %><p class="notice notice-error field-wide" role="alert"><%= error %></p><% } %>
+    <label class="field"><span>Beginn</span><input type="date" name="start" value="<%= values.start %>" max="<%= today %>" required></label>
+    <label class="field"><span>Ende <span class="muted small">(leer lassen, wenn noch offen)</span></span><input type="date" name="end" value="<%= values.end %>" max="<%= today %>"></label>
+    <div class="form-actions field-wide">
+      <button class="button" type="submit">Speichern</button>
+      <button class="button button-danger" type="submit" formaction="/cycle/periods/<%= p.id %>/delete" data-confirm="Diese Periode löschen?">Löschen</button>
+    </div>
+  </form>
+</main>
+<%- include('../partials/foot') %>

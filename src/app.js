@@ -24,6 +24,7 @@ const { playroomRouter } = require('./routes/playroom');
 const { worldRouter } = require('./routes/world');
 const { meRouter, designOf } = require('./routes/me');
 const { globalRouter } = require('./routes/global');
+const { cycleRouter } = require('./routes/cycle');
 const { notifications } = require('./notify');
 const { resourceRouter } = require('./resources/router');
 const { definitions } = require('./resources/definitions');
@@ -126,6 +127,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(playroomRouter(pool));
   app.use(worldRouter(pool));
   app.use(meRouter(pool, { uploadDir: config.uploadDir }));
+  app.use(cycleRouter(pool));
   for (const def of definitions) {
     app.use(resourceRouter(pool, def, { uploadDir: config.uploadDir, extras: extras[def.key] }));
   }

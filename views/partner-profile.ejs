@@ -16,5 +16,11 @@
     <h2 id="partner-steckbrief">Steckbrief</h2>
     <%- include('partials/profile-card', { s: summary, empty: `${p.display_name} hat den Steckbrief noch nicht ausgefüllt.` }) %>
   </section>
+  <% if (locals.cycleShared) { %>
+    <a class="panel cycle-shared-link" href="/partner-cycle">
+      <span class="tile-icon"><%- icon('drop') %></span>
+      <span><strong>Zyklus</strong><br><span class="muted small"><%= p.display_name %> teilt ein paar Angaben mit dir.</span></span>
+    </a>
+  <% } %>
 </main>
 <%- include('partials/foot') %>

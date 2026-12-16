@@ -1,0 +1,98 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide cycle">
+  <%- include('_head') %>
+  <% const s = a.stats; const num = (v, unit = 'Tage') => v == null ? '–' : `${String(v).replace('.', ',')} ${unit}`; %>
+  <p class="muted">Alle Werte stammen ausschließlich aus deinen eingetragenen Perioden – ohne Schätzungen.
+    Basis: <strong><%= s.periods %></strong> <%= s.periods === 1 ? 'Periode' : 'Perioden' %>, <strong><%= s.cycles %></strong> <%= s.cycles === 1 ? 'vollständiger Zyklus' : 'vollständige Zyklen' %>.</p>
+
+  <div class="cycle-stat-grid">
+    <section class="cycle-card cycle-stat-block" aria-labelledby="st-cycle">
+      <h2 id="st-cycle" class="cycle-label">Zykluslänge</h2>
+      <p class="cycle-stat-big"><%= num(s.avgCycle) %></p>
+      <p class="muted small">Durchschnitt</p>
+      <dl class="cycle-minmax">
+        <div><dt>Kürzester</dt><dd><%= num(s.minCycle) %></dd></div>
+        <div><dt>Längster</dt><dd><%= num(s.maxCycle) %></dd></div>
+      </dl>
+    </section>
+    <section class="cycle-card cycle-stat-block" aria-labelledby="st-dur">
+      <h2 id="st-dur" class="cycle-label">Periodendauer</h2>
+      <p class="cycle-stat-big"><%= num(s.avgDuration) %></p>
+      <p class="muted small">Durchschnitt<%= s.durations < s.periods ? ` · aus ${s.durations} Perioden mit eingetragenem Ende` : '' %></p>
+      <dl class="cycle-minmax">
+        <div><dt>Kürzeste</dt><dd><%= num(s.minDuration) %></dd></div>
+        <div><dt>Längste</dt><dd><%= num(s.maxDuration) %></dd></div>
+      </dl>
+    </section>
+    <section class="cycle-card cycle-stat-block cycle-stat-count" aria-labelledby="st-count">
+      <h2 id="st-count" class="cycle-label">Dokumentiert</h2>
+      <p class="cycle-stat-big"><%= s.periods %></p>
+      <p class="muted small"><%= s.periods === 1 ? 'Periode' : 'Perioden' %><%= s.lastStart ? ` · zuletzt ${time.formatDate(s.lastStart)}` : '' %></p>
+    </section>
+  </div>
+
+  <% const shown = a.cycles.slice(-12); %>
+  <section class="cycle-card" aria-labelledby="st-chart">
+    <h2 id="st-chart" class="cycle-label">Zykluslängen im Verlauf</h2>
+    <% if (shown.length < 2) { %>
+      <p class="muted">Sobald mindestens zwei Zyklen dokumentiert sind, erscheint hier ein Verlauf.</p>
+    <% } else {
+         const max = Math.max(...shown.map((c) => c.length), s.avgCycle) + 4;
+         const min = Math.max(0, Math.min(...shown.map((c) => c.length)) - 6);
+         const W = 460, H = 210, pad = { l: 30, r: 8, t: 16, b: 30 };
+         const bw = (W - pad.l - pad.r) / shown.length;
+         const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - (v - min) / (max - min));
+         const ticks = [min, Math.round((min + max) / 2), max].map(Math.round); %>
+      <figure class="cycle-chart">
+        <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Balkendiagramm der letzten <%= shown.length %> Zykluslängen, Durchschnitt <%= num(s.avgCycle) %>">
+          <% for (const t of ticks) { %>
+            <line class="grid" x1="<%= pad.l %>" x2="<%= W - pad.r %>" y1="<%= y(t) %>" y2="<%= y(t) %>"/>
+            <text class="tick" x="<%= pad.l - 6 %>" y="<%= y(t) + 4 %>" text-anchor="end"><%= t %></text>
+          <% } %>
+          <% shown.forEach((c, i) => { const x = pad.l + i * bw + bw * 0.18; const w = bw * 0.64; %>
+            <rect class="bar<%= c.long ? ' is-long' : '' %>" x="<%= x %>" y="<%= y(c.length) %>" width="<%= w %>" height="<%= H - pad.b - y(c.length) %>" rx="6"><title><%= time.formatDate(c.start) %>: <%= c.length %> Tage</title></rect>
+            <text class="val" x="<%= x + w / 2 %>" y="<%= y(c.length) - 5 %>" text-anchor="middle"><%= c.length %></text>
+            <text class="tick" x="<%= x + w / 2 %>" y="<%= H - pad.b + 16 %>" text-anchor="middle"><%= c.start.slice(8, 10) %>.<%= c.start.slice(5, 7) %>.</text>
+          <% }) %>
+          <line class="avg" x1="<%= pad.l %>" x2="<%= W - pad.r %>" y1="<%= y(s.avgCycle) %>" y2="<%= y(s.avgCycle) %>"/>
+        </svg>
+        <figcaption class="muted small"><span class="lg lg-avg"></span> Durchschnitt <%= num(s.avgCycle) %> · Balken = Tage bis zum nächsten Periodenbeginn</figcaption>
+      </figure>
+    <% } %>
+  </section>
+
+  <section class="cycle-card" aria-labelledby="st-history">
+    <h2 id="st-history" class="cycle-label">Vergangene Zyklen</h2>
+    <% if (!a.cycles.length) { %>
+      <p class="muted">Noch kein vollständiger Zyklus – dafür braucht es zwei eingetragene Periodenbeginne.</p>
+    <% } else { %>
+      <table class="cycle-table">
+        <thead><tr><th scope="col">Beginn</th><th scope="col">Nächster Beginn</th><th scope="col">Länge</th><th scope="col">Periode</th></tr></thead>
+        <tbody>
+          <% for (const c of [...a.cycles].reverse()) { const p = a.periods.find((x) => x.start === c.start); %>
+            <tr>
+              <td><%= time.formatDate(c.start) %></td>
+              <td><%= time.formatDate(c.next) %></td>
+              <td><strong><%= c.length %> Tage</strong><% if (c.long) { %><br><span class="muted small">Fehlt dazwischen ein Eintrag?</span><% } %></td>
+              <td><%= p && p.end ? `${time.diffDays(p.start, p.end) + 1} Tage` : '–' %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+
+  <% if (symptoms.length) { %>
+    <section class="cycle-card" aria-labelledby="st-sym">
+      <h2 id="st-sym" class="cycle-label">Häufig notierte Beschwerden</h2>
+      <ul class="sym-list">
+        <% const top = symptoms[0].n; for (const x of symptoms.slice(0, 8)) { %>
+          <li><span><%= x.label %></span><span class="sym-bar"><i style="width: <%= Math.round(x.n / top * 100) %>%"></i></span><span class="muted small"><%= x.n %>×</span></li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+  <%- include('_note') %>
+</main>
+<%- include('../partials/foot') %>

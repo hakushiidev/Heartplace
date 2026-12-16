@@ -1,0 +1,128 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page page-wide cycle">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+  <% const pr = a.prediction; const span = range; %>
+
+  <div class="cycle-grid">
+    <!-- Heute -->
+    <section class="cycle-card cycle-today" aria-labelledby="ct-today">
+      <h2 id="ct-today" class="cycle-label">Heute</h2>
+      <% if (!a.last) { %>
+        <div class="cycle-ring is-empty"><span class="cycle-ring-inner"><span class="cycle-ring-big">–</span></span></div>
+        <p class="cycle-lead">Noch keine Periode eingetragen.</p>
+        <p class="muted small">Trag den Beginn deiner letzten Periode ein – auch nachträglich. Dann siehst du hier deinen Zyklustag.</p>
+      <% } else { const ratio = pr.length ? Math.min(1, a.cycleDay / pr.length) : 0; %>
+        <div class="cycle-ring<%= a.phase && a.phase.key === 'period' ? ' is-period' : '' %>" style="--p: <%= Math.round(ratio * 100) %>">
+          <span class="cycle-ring-inner">
+            <span class="cycle-ring-small">Zyklustag</span>
+            <span class="cycle-ring-big"><%= a.cycleDay %></span>
+          </span>
+        </div>
+        <% if (a.phase) { %><p class="cycle-phase cycle-phase-<%= a.phase.key %>"><%= a.phase.label %></p><% } %>
+        <% if (a.ongoing) { %><p class="muted small">Seit <%= time.formatDate(a.last.start) %> · Tag <%= a.cycleDay %> der Periode</p><% } %>
+      <% } %>
+
+      <div class="cycle-actions">
+        <% if (a.ongoing) { %>
+          <form method="post" action="/cycle/end">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= today %>">
+            <button class="button" type="submit">Periode endet heute</button>
+          </form>
+          <form method="post" action="/cycle/day/<%= today %>/flow" class="cycle-flow-quick" aria-label="Blutungsstärke heute">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <span class="small muted">Stärke heute:</span>
+            <% for (const f of cycleOptions.FLOWS) { %>
+              <button class="flow-pill<%= todayLog && todayLog.flow === f.value ? ' is-on' : '' %>" type="submit" name="flow" value="<%= todayLog && todayLog.flow === f.value ? '' : f.value %>" aria-pressed="<%= !!(todayLog && todayLog.flow === f.value) %>">
+                <span class="flow-dots flow-<%= f.value %>" aria-hidden="true"><i></i><i></i><i></i></span><%= f.label %>
+              </button>
+            <% } %>
+          </form>
+        <% } else { %>
+          <form method="post" action="/cycle/start">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= today %>">
+            <button class="button" type="submit">Periode beginnt heute</button>
+          </form>
+          <a class="quiet-link" href="/cycle/periods#new">Anderes Datum eintragen</a>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- Nächste Periode -->
+    <section class="cycle-card cycle-next" aria-labelledby="ct-next">
+      <h2 id="ct-next" class="cycle-label">Nächste Periode <span class="est-badge">Schätzung</span></h2>
+      <% if (pr.status === 'insufficient') { %>
+        <p class="cycle-lead">Noch zu wenig Daten</p>
+        <p class="muted">Für eine Schätzung braucht es mindestens zwei vollständige Zyklen. Trag noch <strong><%= pr.missing %> <%= pr.missing === 1 ? 'weiteren Periodenbeginn' : 'weitere Periodenbeginne' %></strong> ein – gern auch nachträglich.</p>
+      <% } else if (pr.status === 'passed') { %>
+        <p class="cycle-lead">Geschätzter Zeitraum vorbei</p>
+        <p class="muted">Geschätzt war <%= span(pr.from, pr.to) %>. Zyklen schwanken – sobald deine Periode beginnt, trag sie ein und die Schätzung passt sich an.</p>
+      <% } else { %>
+        <p class="cycle-range">ca. <%= span(pr.from, pr.to) %></p>
+        <p class="cycle-when">
+          <% if (pr.inWindow) { %>Du bist im geschätzten Zeitraum.
+          <% } else if (pr.daysUntil > 0) { %>in etwa <strong><%= pr.daysUntil %> Tagen</strong> <span class="muted">(± <%= pr.spread %> Tage)</span>
+          <% } %>
+        </p>
+        <p class="cycle-confidence conf-<%= pr.confidence %>"><span class="conf-dots" aria-hidden="true"></span><%= confidence[pr.confidence] %> (<%= pr.basis %> Zyklen).</p>
+      <% } %>
+    </section>
+
+    <!-- Kennzahlen -->
+    <section class="cycle-card cycle-facts" aria-labelledby="ct-facts">
+      <h2 id="ct-facts" class="cycle-label">Deine Werte <span class="doc-badge">dokumentiert</span></h2>
+      <dl class="cycle-facts-list">
+        <div><dt>Ø Zykluslänge</dt><dd><%= a.stats.avgCycle != null ? `${String(a.stats.avgCycle).replace('.', ',')} Tage` : '–' %></dd></div>
+        <div><dt>Ø Periodendauer</dt><dd><%= a.stats.avgDuration != null ? `${String(a.stats.avgDuration).replace('.', ',')} Tage` : '–' %></dd></div>
+        <div><dt>Letzter Beginn</dt><dd><%= a.stats.lastStart ? time.formatDate(a.stats.lastStart) : '–' %></dd></div>
+      </dl>
+      <a class="widget-more" href="/cycle/stats">Zur Statistik →</a>
+    </section>
+  </div>
+
+  <!-- Kalender -->
+  <section class="cycle-card cycle-cal" aria-labelledby="ct-cal">
+    <div class="cycle-cal-head">
+      <a class="icon-button" href="/cycle?month=<%= prevMonth %>" aria-label="Vorheriger Monat">‹</a>
+      <h2 id="ct-cal"><%= monthLabel %></h2>
+      <a class="icon-button" href="/cycle?month=<%= nextMonth %>" aria-label="Nächster Monat">›</a>
+      <% if (month !== today.slice(0, 7)) { %><a class="quiet-link cycle-cal-today" href="/cycle">Heute</a><% } %>
+    </div>
+    <div class="cycle-month" role="grid" aria-labelledby="ct-cal">
+      <div class="cycle-week cycle-weekdays" role="row">
+        <% for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) { %><span role="columnheader"><%= w %></span><% } %>
+      </div>
+      <% for (const week of weeks) { %>
+        <div class="cycle-week" role="row">
+          <% for (const d of week) {
+               const f = new Set(d.flags);
+               const cls = ['cday', d.outside && 'is-outside', d.today && 'is-today', f.has('period') && 'is-period', f.has('start') && 'is-start',
+                 f.has('end') && 'is-end', f.has('open') && 'is-open', !f.has('period') && f.has('predicted') && 'is-predicted',
+                 !f.has('period') && !f.has('predicted') && f.has('window') && 'is-window', d.log && 'has-log'].filter(Boolean).join(' ');
+               const label = [time.formatDate(d.day, { weekday: true }), f.has('period') && 'Periode (eingetragen)', f.has('start') && 'Beginn', f.has('end') && 'Ende',
+                 !f.has('period') && f.has('predicted') && 'Periode geschätzt', !f.has('period') && !f.has('predicted') && f.has('window') && 'geschätzter Zeitraum',
+                 d.today && 'heute', d.log && 'mit Notizen'].filter(Boolean).join(', '); %>
+            <a role="gridcell" class="<%= cls %>" href="/cycle/day/<%= d.day %>" aria-label="<%= label %>"<%- d.today ? ' aria-current="date"' : '' %>>
+              <span class="cday-num"><%= d.num %></span>
+              <% if (d.log && d.log.flow) { %><span class="flow-dots flow-<%= d.log.flow %>" aria-hidden="true"><i></i><i></i><i></i></span><% } else if (d.log) { %><span class="cday-dot" aria-hidden="true"></span><% } %>
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+    <ul class="cycle-legend" aria-label="Legende">
+      <li><span class="lg lg-period"></span>Periode (eingetragen)</li>
+      <li><span class="lg lg-predicted"></span>Periode (geschätzt)</li>
+      <li><span class="lg lg-window"></span>geschätzter Zeitraum</li>
+      <li><span class="lg lg-today"></span>heute</li>
+      <li><span class="flow-dots flow-medium"><i></i><i></i><i></i></span>Stärke / Notizen</li>
+    </ul>
+    <p class="muted small">Tippe auf einen Tag, um Einträge zu sehen, zu ergänzen oder zu ändern.</p>
+  </section>
+
+  <%- include('_note') %>
+</main>
+<%- include('../partials/foot') %>

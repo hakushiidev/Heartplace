@@ -2,6 +2,8 @@
 
 // Einheitliche Symbole (24×24, Linien). Für das Emoji-Paket gibt es je ein Emoji.
 const ICONS = {
+  drop: ['M12 3.5c3.2 4.2 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8-6.4 6-10.6z', 'M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5'],
+  lock: ['M6 11h12v9H6z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
   home: ['M3 11.5 12 4l9 7.5', 'M5.5 10v9.5h13V10', 'M10 19.5v-5h4v5'],
   camera: ['M4 8h3l2-2.5h6L17 8h3v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'],
   image: ['M4 5h16v14H4z', 'm4 16 5-5 4 4 2.5-2.5L20 17', 'M15.5 9.5h.01'],
@@ -48,7 +50,7 @@ const ICONS = {
 };
 
 const EMOJI = {
-  home: '🏠', camera: '📸', image: '🖼️', album: '📚', sparkle: '✨', timeline: '🕰️', calendar: '📅', capsule: '💌',
+  drop: '🌸', lock: '🔒', home: '🏠', camera: '📸', image: '🖼️', album: '📚', sparkle: '✨', timeline: '🕰️', calendar: '📅', capsule: '💌',
   heart: '💗', hearts: '💞', star: '⭐', gift: '🎁', basket: '🧺', check: '✅', plane: '✈️', note: '📝', cook: '🍳',
   chat: '💬', quiz: '❓', smile: '😊', mail: '💌', jar: '🫙', dice: '🎲', split: '🔀', swap: '🔁', grid: '🎯',
   wheel: '🎡', paw: '🐾', puzzle: '🧩', music: '🎵', globe: '🌍', pin: '📍', flag: '🚩', chart: '📊', user: '🙂',

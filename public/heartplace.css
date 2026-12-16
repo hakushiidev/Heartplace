@@ -1356,3 +1356,200 @@ input[type=time]::-webkit-datetime-edit-minute-field:focus { background: var(--a
   .widget-stats .stats dt { font-size: .7rem; line-height: 1.25; }
   .widget-stats .stats dd { font-size: 1.3rem; }
 }
+
+/* ======================================================================
+   Zyklus (privater Periodenplaner)
+   ====================================================================== */
+.cycle { --cy-rose: var(--accent); --cy-rose-soft: var(--accent-soft); --cy-lav: #b9a3f2; --cy-lav-soft: color-mix(in srgb, #b9a3f2 22%, var(--surface)); --cy-cream: color-mix(in srgb, var(--accent-2) 55%, var(--surface)); }
+.cycle-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: .5rem; }
+.cycle-title { display: flex; align-items: center; gap: .6rem; margin: 0; }
+.cycle-title-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 15px; background: linear-gradient(140deg, var(--cy-rose-soft), var(--cy-lav-soft)); color: var(--accent); flex: none; }
+.cycle-title-icon .icon { width: 1.4rem; height: 1.4rem; }
+.cycle-private { display: inline-flex; align-items: center; gap: .35rem; margin: .35rem 0 0; font-size: .82rem; font-weight: 700; color: var(--muted); }
+.cycle-private .icon { width: .95rem; height: .95rem; }
+.cycle-tabs { display: flex; gap: .3rem; margin: 1rem 0 1.25rem; padding: .3rem; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.cycle-tabs a { padding: .5rem 1rem; border-radius: 999px; font-weight: 700; font-size: .9rem; color: var(--muted); text-decoration: none; white-space: nowrap; transition: background .2s ease, color .2s ease; }
+.cycle-tabs a:hover { color: var(--ink); }
+.cycle-tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+
+.cycle-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); padding: 1.25rem 1.35rem; margin-bottom: 1rem; display: grid; gap: .6rem; align-content: start; animation: cy-in .35s var(--ease, ease) both; }
+@keyframes cy-in { from { opacity: 0; transform: translateY(6px); } }
+.cycle-card > h2, .cycle-label { margin: 0; font-family: var(--sans); font-size: .78rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.cycle-dayhead > h2 { font-family: var(--serif); font-size: 1.45rem; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cycle-label-gap { margin-top: 1rem; }
+.cycle-lead { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 700; }
+.est-badge, .doc-badge { font-size: .66rem; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; font-weight: 800; }
+.est-badge { border: 1.5px dashed var(--cy-lav); color: color-mix(in srgb, var(--cy-lav) 70%, var(--ink)); background: var(--cy-lav-soft); }
+.doc-badge { background: var(--cy-rose-soft); color: var(--accent); }
+
+.cycle-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); margin-bottom: 1rem; }
+.cycle-grid > .cycle-card { margin: 0; }
+.cycle-today { background: linear-gradient(160deg, var(--surface) 45%, var(--cy-rose-soft)); justify-items: start; }
+.cycle-next { background: linear-gradient(160deg, var(--surface) 40%, var(--cy-lav-soft)); }
+.cycle-facts { background: linear-gradient(160deg, var(--surface) 40%, var(--cy-cream)); }
+
+.cycle-ring { --p: 0; width: 8.5rem; height: 8.5rem; border-radius: 50%; display: grid; place-items: center; margin: .25rem 0 .1rem;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), color-mix(in srgb, var(--accent) 14%, transparent) 0); transition: background .6s ease; }
+.cycle-ring.is-period { background: conic-gradient(var(--accent) calc(var(--p) * 1%), color-mix(in srgb, var(--accent) 30%, transparent) 0); }
+.cycle-ring.is-empty { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.cycle-ring-inner { width: calc(100% - 1.1rem); height: calc(100% - 1.1rem); border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; box-shadow: inset 0 0 0 1px var(--line); }
+.cycle-ring-small { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.cycle-ring-big { font-family: var(--serif); font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--accent); }
+.cycle-phase { margin: 0; font-weight: 800; padding: .3rem .75rem; border-radius: 999px; font-size: .88rem; }
+.cycle-phase-period { background: var(--accent); color: var(--accent-ink); }
+.cycle-phase-window { background: var(--cy-lav-soft); color: color-mix(in srgb, var(--cy-lav) 55%, var(--ink)); border: 1.5px dashed var(--cy-lav); }
+.cycle-phase-between { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.cycle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .4rem; }
+.cycle-actions form { margin: 0; }
+.cycle-flow-quick { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.flow-pill { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.4rem; padding: .35rem .75rem; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+.flow-pill:hover { background: var(--cy-rose-soft); }
+.flow-pill:active { transform: scale(.96); }
+.flow-pill.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.flow-dots { --d: .42rem; display: inline-flex; gap: 2px; vertical-align: middle; color: var(--accent); }
+.flow-dots i { width: var(--d); height: var(--d); border-radius: 50%; background: currentColor; opacity: .22; }
+.flow-light i:nth-child(1), .flow-medium i:nth-child(-n+2), .flow-heavy i { opacity: 1; }
+.flow-pill.is-on .flow-dots, .cday.is-period .flow-dots { color: var(--accent-ink); }
+.cday.is-period .flow-dots { color: var(--accent); }
+
+.cycle-range { margin: 0; font-family: var(--serif); font-size: 1.45rem; font-weight: 700; color: color-mix(in srgb, var(--cy-lav) 45%, var(--ink)); }
+.cycle-when { margin: 0; }
+.cycle-confidence { margin: .2rem 0 0; display: flex; gap: .5rem; align-items: flex-start; font-size: .85rem; color: var(--muted); }
+.conf-dots { flex: none; margin-top: .3rem; width: 2.2rem; height: .45rem; border-radius: 999px; background: linear-gradient(90deg, var(--cy-lav) var(--c), color-mix(in srgb, var(--cy-lav) 25%, transparent) var(--c)); }
+.conf-moderate .conf-dots { --c: 75%; }
+.conf-cautious .conf-dots { --c: 45%; }
+.conf-low .conf-dots { --c: 20%; }
+.conf-low { color: color-mix(in srgb, var(--cy-lav) 50%, var(--ink)); }
+.cycle-facts-list { margin: 0; display: grid; gap: .55rem; }
+.cycle-facts-list div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; padding-bottom: .5rem; border-bottom: 1px dashed var(--line); }
+.cycle-facts-list div:last-child { border-bottom: 0; padding-bottom: 0; }
+.cycle-facts-list dt { color: var(--muted); font-size: .88rem; }
+.cycle-facts-list dd { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; text-align: right; }
+
+/* Kalender */
+.cycle-cal-head { display: flex; align-items: center; gap: .5rem; }
+.cycle-cal-head h2 { margin: 0 .25rem; font-family: var(--serif); font-size: 1.35rem; text-transform: none; letter-spacing: 0; color: var(--ink); min-width: 9.5rem; text-align: center; }
+.cycle-cal-head .icon-button { width: 2.5rem; height: 2.5rem; font-size: 1.4rem; text-decoration: none; display: grid; place-items: center; border-radius: 999px; background: var(--cy-rose-soft); color: var(--accent); }
+.cycle-cal-today { margin-left: auto; }
+.cycle-month { display: grid; gap: .3rem; }
+.cycle-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cycle-weekdays span { text-align: center; font-size: .75rem; font-weight: 800; color: var(--muted); padding-bottom: .2rem; }
+.cday { position: relative; display: grid; place-items: center; height: 3.1rem; text-decoration: none; color: var(--ink); z-index: 0; }
+.cday::before { content: ""; position: absolute; inset: .3rem 0; z-index: -2; }
+.cday-num { width: 2.45rem; height: 2.45rem; display: grid; place-items: center; border-radius: 50%; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; transition: transform .15s ease, background .15s ease; }
+.cday:hover .cday-num { background: color-mix(in srgb, var(--accent) 10%, transparent); transform: scale(1.06); }
+.cday.is-outside { opacity: .38; }
+.cday.is-window::before { background: var(--cy-lav-soft); }
+.cday.is-period::before { background: var(--cy-rose-soft); }
+.cday.is-start::before { left: 50%; } .cday.is-end::before { right: 50%; }
+.cday.is-start.is-end::before, .cday.is-open::before { display: none; }
+.cday.is-period .cday-num { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
+.cday.is-predicted .cday-num { border: 2px dashed var(--accent); color: var(--accent); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.cday.is-predicted::before { background: var(--cy-lav-soft); }
+.cday.is-today .cday-num { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.cday.is-open .cday-num::after { content: "?"; position: absolute; transform: translate(.95rem, -.95rem); font-size: .65rem; font-weight: 800; width: 1rem; height: 1rem; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--accent); box-shadow: var(--shadow-soft); }
+.cday .flow-dots, .cday .cday-dot { position: absolute; bottom: .05rem; }
+.cday .flow-dots { --d: .3rem; }
+.cday-dot { width: .32rem; height: .32rem; border-radius: 50%; background: var(--cy-lav); }
+.cycle-legend { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .8rem; color: var(--muted); }
+.cycle-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.lg { display: inline-block; width: .95rem; height: .95rem; border-radius: 50%; flex: none; }
+.lg-period { background: var(--accent); }
+.lg-predicted { border: 2px dashed var(--accent); }
+.lg-window { background: var(--cy-lav-soft); border: 1px solid var(--cy-lav); border-radius: 4px; }
+.lg-today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.lg-avg { width: 1.4rem; height: 0; border-top: 2px dashed var(--cy-lav); border-radius: 0; }
+
+/* Tag */
+.cycle-daystate { margin: 0; display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.choice-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cycle-log .choice > span { gap: .4rem; min-height: 2.6rem; padding: .45rem .9rem; transition: background .15s ease, border-color .15s ease; }
+.cycle-log .choice > span span { display: inline-flex; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.cycle-log .choice:hover > span { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.cycle-facts-list dd { white-space: nowrap; }
+.cycle-log fieldset.field { display: grid; gap: .1rem; }
+
+/* Perioden */
+.cycle-add > summary { font-weight: 700; cursor: pointer; }
+.cycle-add > form { margin-top: .75rem; }
+.period-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.period-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; padding: .85rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+.period-item.is-running { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.period-bar { display: flex; gap: 3px; width: 4.6rem; flex-wrap: wrap; }
+.period-bar i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); opacity: .85; }
+.period-main { display: grid; gap: .1rem; min-width: 0; }
+.period-dates { font-weight: 800; color: var(--ink); text-decoration: none; }
+.period-dates:hover { color: var(--accent); }
+.period-meta { font-size: .85rem; color: var(--muted); }
+.period-actions { display: flex; gap: .9rem; align-items: center; }
+.period-actions form { margin: 0; }
+.link-danger { color: var(--danger) !important; }
+
+/* Statistik */
+.cycle-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.cycle-stat-grid .cycle-card { margin: 0; }
+.cycle-stat-big { margin: 0; font-family: var(--serif); font-size: 2.1rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+.cycle-stat-count .cycle-stat-big { color: color-mix(in srgb, var(--cy-lav) 50%, var(--ink)); }
+.cycle-minmax { margin: .3rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.cycle-minmax div { padding: .5rem .65rem; border-radius: 12px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.cycle-minmax dt { font-size: .75rem; color: var(--muted); }
+.cycle-minmax dd { margin: 0; font-weight: 800; }
+.cycle-chart { margin: 0; }
+.cycle-chart svg { width: 100%; height: auto; display: block; }
+.cycle-chart .grid { stroke: var(--line); stroke-width: 1; }
+.cycle-chart .tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.cycle-chart .val { fill: var(--ink); font-size: 11px; font-weight: 700; font-family: var(--sans); }
+.cycle-chart .bar { fill: color-mix(in srgb, var(--accent) 75%, var(--surface)); }
+.cycle-chart .bar.is-long { fill: color-mix(in srgb, var(--accent) 35%, var(--surface)); }
+.cycle-chart .avg { stroke: var(--cy-lav); stroke-width: 2; stroke-dasharray: 6 5; }
+.cycle-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.cycle-table th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+.cycle-table td { padding: .55rem .5rem; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.cycle-table tr:last-child td { border-bottom: 0; }
+.sym-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.sym-list li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 2.5rem; gap: .6rem; align-items: center; font-size: .9rem; }
+.sym-bar { height: .55rem; border-radius: 999px; background: color-mix(in srgb, var(--cy-lav) 18%, transparent); overflow: hidden; }
+.sym-bar i { display: block; height: 100%; border-radius: inherit; background: var(--cy-lav); }
+
+/* Einstellungen */
+.cycle-inline-field { max-width: 14rem; margin-left: 1.9rem; }
+.cycle-danger { border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.cycle-disclaimer { display: flex; gap: .5rem; align-items: flex-start; font-size: .82rem; color: var(--muted); margin: 1.25rem 0 0; padding: .8rem 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--cy-lav-soft) 70%, transparent); }
+.cycle-disclaimer .icon { width: 1rem; height: 1rem; flex: none; margin-top: .1rem; }
+.cycle-shared-link { display: flex; align-items: center; gap: .85rem; text-decoration: none; color: var(--ink); }
+
+@media (max-width: 64rem) {
+  .cycle-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cycle-today { grid-row: span 2; }
+}
+@media (max-width: 40rem) {
+  .cycle-grid { grid-template-columns: minmax(0, 1fr); }
+  .cycle-today { grid-row: auto; justify-items: center; text-align: center; }
+  .cycle-today .cycle-actions { justify-content: center; }
+  .cycle-stat-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cycle-stat-count { grid-column: 1 / -1; }
+  .cycle-card { padding: 1.05rem 1rem; }
+  .cday { height: 2.7rem; }
+  .cday-num { width: 2.15rem; height: 2.15rem; font-size: .88rem; }
+  .cycle-cal-head h2 { font-size: 1.15rem; min-width: 0; flex: 1; }
+  .period-item { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .period-bar { width: auto; }
+  .sym-list li { grid-template-columns: 7rem minmax(0, 1fr) 2rem; }
+  .cycle-inline-field { margin-left: 0; }
+  .cycle-table th:nth-child(2), .cycle-table td:nth-child(2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cycle-card { animation: none; } .cycle-ring { transition: none; } }
+.cycle-tabs a { display: inline-flex; align-items: center; gap: .35rem; }
+.cycle-tabs a .icon { width: 1rem; height: 1rem; }
+.cycle-chart svg { max-width: 46rem; margin: 0 auto; }
+@media (max-width: 40rem) {
+  .cycle-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .cycle-tabs a { justify-content: center; padding: .5rem .6rem; font-size: .85rem; }
+  .cycle-tabs .tab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cycle-tabs a .icon { width: 1.15rem; height: 1.15rem; }
+  .cycle-stat-big { font-size: 1.6rem; }
+  .cycle-head .button { margin-left: auto; }
+}
+.cycle-actions .button { white-space: normal; text-align: center; max-width: 100%; height: auto; }
+.cycle-stat-block { min-width: 0; }
+@media (max-width: 24rem) { .cycle-stat-grid { grid-template-columns: minmax(0, 1fr); } }

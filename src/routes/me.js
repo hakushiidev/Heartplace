@@ -151,13 +151,17 @@ function meRouter(pool, { uploadDir }) {
   });
 
   // ======================= Partnerprofil =======================
-  router.get('/profile/partner', requireAuth, requireCouple(pool), (req, res, next) => {
-    const partner = res.locals.partner;
-    if (!partner) return next();
-    res.render('partner-profile', {
-      title: partner.display_name, nav: 'profile', p: partner, nickname: null,
-      summary: describe(partner.profile || {}, { forPartner: true }),
-    });
+  router.get('/profile/partner', requireAuth, requireCouple(pool), async (req, res, next) => {
+    try {
+      const partner = res.locals.partner;
+      if (!partner) return next();
+      const { partnerShares } = require('./cycle');
+      res.render('partner-profile', {
+        title: partner.display_name, nav: 'profile', p: partner, nickname: null,
+        summary: describe(partner.profile || {}, { forPartner: true }),
+        cycleShared: await partnerShares(pool, partner.id),
+      });
+    } catch (err) { next(err); }
   });
 
   // ======================= Paarprofil =======================

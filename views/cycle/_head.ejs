@@ -1,0 +1,13 @@
+<div class="cycle-head">
+  <div>
+    <h1 class="cycle-title"><span class="cycle-title-icon"><%- icon('drop') %></span> Zyklus</h1>
+    <p class="cycle-private"><%- icon('lock') %> Privat – nur für dich sichtbar</p>
+  </div>
+  <a class="button button-small" href="/cycle/day/<%= today %>">Heute eintragen</a>
+</div>
+<nav class="cycle-tabs" aria-label="Zyklus">
+  <a href="/cycle" <%- tab === 'overview' ? 'aria-current="page"' : '' %>>Übersicht</a>
+  <a href="/cycle/periods" <%- tab === 'periods' ? 'aria-current="page"' : '' %>>Perioden</a>
+  <a href="/cycle/stats" <%- tab === 'stats' ? 'aria-current="page"' : '' %>>Statistik</a>
+  <a href="/cycle/settings" aria-label="Einstellungen" <%- tab === 'settings' ? 'aria-current="page"' : '' %>><%- icon('gear') %><span class="tab-text">Einstellungen</span></a>
+</nav>

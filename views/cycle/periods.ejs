@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <details class="cycle-card cycle-add" id="new" <%= !list.length ? 'open' : '' %>>
+    <summary class="panel-summary">Periode nachtragen</summary>
+    <form method="post" action="/cycle/periods" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span>Beginn</span><input type="date" name="start" max="<%= today %>" required></label>
+      <label class="field"><span>Ende <span class="muted small">(optional)</span></span><input type="date" name="end" max="<%= today %>"></label>
+      <div class="form-actions field-wide"><button class="button" type="submit">Eintragen</button></div>
+    </form>
+  </details>
+
+  <% if (!list.length) { %>
+    <div class="empty"><p>Noch keine Perioden eingetragen.</p></div>
+  <% } else { %>
+    <h2 class="bento-title"><%= list.length %> <%= list.length === 1 ? 'dokumentierte Periode' : 'dokumentierte Perioden' %></h2>
+    <ul class="period-list">
+      <% for (const p of list) { %>
+        <li class="period-item<%= p.running ? ' is-running' : '' %>">
+          <span class="period-bar" aria-hidden="true"><% for (let i = 0; i < Math.min(p.duration || 1, 10); i++) { %><i></i><% } %></span>
+          <div class="period-main">
+            <a class="period-dates" href="/cycle/day/<%= p.start %>"><%= range(p.start, p.end) %></a>
+            <span class="period-meta">
+              <% if (p.running) { %><span class="tag tag-active">läuft</span><% } else if (p.duration) { %><%= p.duration %> <%= p.duration === 1 ? 'Tag' : 'Tage' %><% } else { %><span class="muted">Ende nicht eingetragen</span><% } %>
+              <% if (p.cycle) { %> · Zyklus <%= p.cycle.length %> Tage<% if (p.cycle.long) { %> <span class="muted">(fehlt hier evtl. ein Eintrag?)</span><% } %><% } %>
+            </span>
+          </div>
+          <div class="period-actions">
+            <a class="link-button" href="/cycle/periods/<%= p.id %>/edit">Bearbeiten</a>
+            <form method="post" action="/cycle/periods/<%= p.id %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="link-button link-danger" type="submit" data-confirm="Periode vom <%= time.formatDate(p.start) %> löschen?">Löschen</button>
+            </form>
+          </div>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+  <%- include('_note') %>
+</main>
+<%- include('../partials/foot') %>

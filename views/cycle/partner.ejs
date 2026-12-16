@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle">
+  <p><a class="quiet-link" href="/profile/partner">← <%= partner.display_name %></a></p>
+  <h1 class="cycle-title"><span class="cycle-title-icon"><%- icon('drop') %></span> Zyklus von <%= partner.display_name %></h1>
+  <p class="muted"><%= partner.display_name %> hat diese Angaben mit dir geteilt. Mehr ist für dich nicht sichtbar.</p>
+
+  <% if (current !== null) { %>
+    <section class="cycle-card" aria-labelledby="pc-now">
+      <h2 id="pc-now" class="cycle-label">Gerade</h2>
+      <p class="cycle-lead"><%= current ? 'Die Periode läuft gerade.' : 'Gerade keine Periode eingetragen.' %></p>
+    </section>
+  <% } %>
+  <% if (prediction) { %>
+    <section class="cycle-card" aria-labelledby="pc-next">
+      <h2 id="pc-next" class="cycle-label">Nächste Periode <span class="est-badge">Schätzung</span></h2>
+      <% if (prediction.status === 'ok') { %>
+        <p class="cycle-range">ca. <%= range(prediction.from, prediction.to) %></p>
+        <p class="cycle-confidence conf-<%= prediction.confidence %>"><span class="conf-dots" aria-hidden="true"></span><%= confidence[prediction.confidence] %>.</p>
+      <% } else { %>
+        <p class="muted">Gerade gibt es keine Schätzung.</p>
+      <% } %>
+    </section>
+  <% } %>
+  <%- include('_note') %>
+</main>
+<%- include('../partials/foot') %>

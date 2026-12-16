@@ -25,6 +25,12 @@ Beziehungs-Web-App für Paare.
   Hobbys, Liebessprachen, Lieblingsdinge und kleine Entweder-oder-Fragen. Neue
   Konten füllen ihn nach der Registrierung aus, bevor sie sich verbinden können.
   Heikle Angaben lassen sich vor dem Partner verbergen.
+- **Zyklus (privat):** Periodenplaner nur für das eigene Konto – Beginn/Ende
+  eintragen (auch nachträglich), freiwillige Tagesangaben (Stärke, Stimmung,
+  Beschwerden, Notiz), Kalender mit eingetragenen und geschätzten Tagen,
+  vorsichtige Schätzung als Zeitraum (erst ab zwei Zyklen), Statistik, Export
+  (CSV/JSON), alles löschen. Erinnerungen und Freigabe für den Partner sind
+  standardmäßig aus. Keine medizinischen Aussagen, keine fruchtbaren Tage.
 - **Profile:** eigenes Profil, Paarprofil (Name, Bild, Banner, Song, Spitznamen),
   sechs Themes (Strawberry Milk, Dreamy Lavender, Matcha Garden, Cloud Nine,
   Peach Blossom, Midnight Love), Akzentfarbe, Schrift, Hintergrund, Deko,
@@ -79,6 +85,7 @@ Alle Dateien in `db/` der Reihe nach ausführen:
 | `010_account_delete.sql` | Erlaubt das Löschen des eigenen Kontos |
 | `011_activities_world.sql` | Aktivitäten, Unsere Welt, Mitteilungen, Tags, Archiv, Paarprofil |
 | `012_profile_details.sql` | Steckbrief im Profil |
+| `013_cycle.sql` | Privater Periodenplaner (Zyklus) |
 
 Neue Schemaänderungen kommen als weitere nummerierte Dateien dazu. Sie sind so
 geschrieben, dass die laufende App-Version damit weiter funktioniert. Deshalb

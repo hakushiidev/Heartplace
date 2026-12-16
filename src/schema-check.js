@@ -6,6 +6,9 @@ const REQUIRED = {
   users: ['id', 'email', 'display_name', 'password_hash', 'created_at', 'last_login_at', 'couple_id',
     'bio', 'avatar_media_id', 'settings', 'profile', 'profile_completed_at'],
   user_sessions: ['sid', 'sess', 'expire'],
+  // 013
+  cycle_periods: ['id', 'user_id', 'start_date', 'end_date', 'created_at', 'updated_at'],
+  cycle_days: ['user_id', 'day', 'flow', 'mood', 'symptoms', 'note', 'updated_at'],
   couples: ['id', 'created_at', 'user_a_id', 'user_b_id', 'dissolved_at', 'together_since'],
   couple_invites: ['code', 'inviter_id', 'created_at', 'expires_at'],
   media: ['id', 'owner_id', 'purpose', 'storage_key', 'variants', 'width', 'height', 'bytes', 'visibility', 'created_at'],

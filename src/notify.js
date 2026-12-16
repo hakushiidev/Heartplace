@@ -84,6 +84,12 @@ async function notifyPartner(pool, user, data) {
  * beim ersten Seitenaufruf des Tages erzeugt; dedupeKey verhindert Doppelte.
  */
 async function daily(pool, user, today = time.today()) {
+  // Private Zyklus-Erinnerungen (nur wenn eingeschaltet, ohne Details)
+  try {
+    await require('./routes/cycle').cycleReminders(pool, user, today, notify);
+  } catch (err) {
+    console.error('Zyklus-Erinnerung:', err.message);
+  }
   if (!user.couple_id) return;
   const jobs = [];
   jobs.push(notify(pool, {

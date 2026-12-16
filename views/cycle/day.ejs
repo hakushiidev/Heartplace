@@ -1,0 +1,104 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+  <% const f = new Set(flags); const L = log || { flow: null, mood: null, symptoms: [], note: '' }; %>
+  <p><a class="quiet-link" href="/cycle?month=<%= month %>">← Zum Kalender</a></p>
+
+  <section class="cycle-card cycle-dayhead" aria-labelledby="day-title">
+    <h2 id="day-title"><%= time.formatDate(day, { weekday: true }) %><%= day === today ? ' · heute' : '' %></h2>
+    <% if (period) { %>
+      <p class="cycle-daystate is-period">
+        <span class="lg lg-period"></span>
+        Periodentag <%= time.diffDays(period.start, day) + 1 %> · eingetragen
+        (<%= period.end ? range(period.start, period.end) : `seit ${time.formatDate(period.start)} · ${a.ongoing && period === a.last ? 'läuft' : 'Ende nicht eingetragen'}` %>)
+      </p>
+      <div class="cycle-actions">
+        <a class="button button-small button-secondary" href="/cycle/periods/<%= period.id %>/edit?back=/cycle/day/<%= day %>">Periode bearbeiten</a>
+        <% if (!isFuture && (!period.end || period.end !== day) && day !== period.start) { %>
+          <form method="post" action="/cycle/end">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= day %>">
+            <input type="hidden" name="back" value="/cycle/day/<%= day %>">
+            <button class="button button-small button-secondary" type="submit">Hier enden lassen</button>
+          </form>
+        <% } %>
+      </div>
+    <% } else { %>
+      <% if (f.has('predicted')) { %>
+        <p class="cycle-daystate is-predicted"><span class="lg lg-predicted"></span> Geschätzter Periodentag – noch nichts eingetragen</p>
+      <% } else if (f.has('window')) { %>
+        <p class="cycle-daystate is-window"><span class="lg lg-window"></span> Im geschätzten Zeitraum der nächsten Periode</p>
+      <% } else { %>
+        <p class="cycle-daystate muted">Kein Periodentag eingetragen.</p>
+      <% } %>
+      <% if (!isFuture) { %>
+        <div class="cycle-actions">
+          <form method="post" action="/cycle/start">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= day %>">
+            <input type="hidden" name="back" value="/cycle/day/<%= day %>">
+            <button class="button button-small" type="submit">Periode beginnt an diesem Tag</button>
+          </form>
+          <% if (canEnd) { %>
+            <form method="post" action="/cycle/end">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="date" value="<%= day %>">
+              <input type="hidden" name="back" value="/cycle/day/<%= day %>">
+              <button class="button button-small button-secondary" type="submit">Periode vom <%= time.formatDate(before.start, { year: false }) %> hier enden lassen</button>
+            </form>
+          <% } %>
+        </div>
+      <% } %>
+    <% } %>
+  </section>
+
+  <% if (isFuture) { %>
+    <p class="notice notice-info">Für zukünftige Tage lässt sich noch nichts eintragen.</p>
+  <% } else { %>
+    <form class="cycle-card cycle-log" method="post" action="/cycle/day/<%= day %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2 class="cycle-label">Notizen zum Tag <span class="muted small">– alles freiwillig</span></h2>
+
+      <fieldset class="field">
+        <legend>Blutungsstärke</legend>
+        <div class="choice-row">
+          <label class="choice"><input type="radio" name="flow" value="" <%= !L.flow ? 'checked' : '' %>><span>Keine Angabe</span></label>
+          <% for (const o of cycleOptions.FLOWS) { %>
+            <label class="choice"><input type="radio" name="flow" value="<%= o.value %>" <%= L.flow === o.value ? 'checked' : '' %>><span><span class="flow-dots flow-<%= o.value %>" aria-hidden="true"><i></i><i></i><i></i></span><%= o.label %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Stimmung</legend>
+        <div class="choice-row">
+          <label class="choice"><input type="radio" name="mood" value="" <%= !L.mood ? 'checked' : '' %>><span>Keine Angabe</span></label>
+          <% for (const o of cycleOptions.MOODS) { %>
+            <label class="choice"><input type="radio" name="mood" value="<%= o.value %>" <%= L.mood === o.value ? 'checked' : '' %>><span><span aria-hidden="true"><%= o.emoji %></span> <%= o.label %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Beschwerden</legend>
+        <div class="choice-row">
+          <% for (const o of cycleOptions.SYMPTOMS) { %>
+            <label class="choice"><input type="checkbox" name="symptoms" value="<%= o.value %>" <%= L.symptoms.includes(o.value) ? 'checked' : '' %>><span><%= o.label %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+
+      <label class="field"><span>Notiz</span>
+        <textarea name="note" rows="3" maxlength="1000" placeholder="Nur für dich …"><%= L.note %></textarea>
+      </label>
+
+      <div class="form-actions">
+        <button class="button" type="submit">Speichern</button>
+        <% if (log) { %><button class="link-button" type="submit" name="clear" value="1" formaction="/cycle/day/<%= day %>/clear" data-confirm="Die Notizen zu diesem Tag löschen?">Tagesnotizen löschen</button><% } %>
+      </div>
+    </form>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

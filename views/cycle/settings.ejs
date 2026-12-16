@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<%- include('../partials/topbar') %>
+<main id="main" class="page cycle">
+  <%- include('_head') %>
+  <%- include('../partials/flash') %>
+
+  <form class="cycle-card stack-form" method="post" action="/cycle/settings">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 class="cycle-label">Erinnerungen</h2>
+    <p class="muted small">Standardmäßig aus. Erinnerungen erscheinen nur bei dir unter Mitteilungen – immer nur als „Eine private Erinnerung für dich“, ohne Details.</p>
+    <label class="check"><input type="checkbox" name="remind" <%= s.remind ? 'checked' : '' %>><span>Vor dem geschätzten Zeitraum der nächsten Periode erinnern</span></label>
+    <label class="field cycle-inline-field"><span>So viele Tage vorher</span>
+      <select name="remindDays"><% for (let i = 1; i <= 7; i++) { %><option value="<%= i %>" <%= s.remindDays === i ? 'selected' : '' %>><%= i %> <%= i === 1 ? 'Tag' : 'Tage' %></option><% } %></select>
+    </label>
+    <label class="check"><input type="checkbox" name="remindStart" <%= s.remindStart ? 'checked' : '' %>><span>Am geschätzten Beginn erinnern</span></label>
+
+    <h2 class="cycle-label cycle-label-gap">Mit deinem Partner teilen</h2>
+    <% if (!hasPartner) { %>
+      <p class="muted small">Du bist gerade mit niemandem verbunden. Ohne Freigabe sieht niemand deine Zyklusdaten.</p>
+    <% } else { %>
+      <p class="muted small">Standardmäßig ist nichts geteilt. Geteilt wird nur, was du hier einschaltest – Tagesnotizen, Stimmung, Beschwerden und Statistiken bleiben immer privat.</p>
+    <% } %>
+    <label class="check"><input type="checkbox" name="share_next" <%= s.share.next ? 'checked' : '' %> <%= !hasPartner ? 'disabled' : '' %>><span>Geschätzten Zeitraum der nächsten Periode teilen</span></label>
+    <label class="check"><input type="checkbox" name="share_current" <%= s.share.current ? 'checked' : '' %> <%= !hasPartner ? 'disabled' : '' %>><span>Teilen, ob meine Periode gerade läuft</span></label>
+
+    <div class="form-actions"><button class="button" type="submit">Speichern</button></div>
+  </form>
+
+  <section class="cycle-card" aria-labelledby="exp">
+    <h2 id="exp" class="cycle-label">Exportieren</h2>
+    <p class="muted small">Alle deine Einträge und Statistiken als Datei – zum Beispiel für dich selbst oder ein Gespräch in einer Praxis.</p>
+    <div class="cycle-actions">
+      <a class="button button-small button-secondary" href="/cycle/export.csv" download>Als Tabelle (CSV)</a>
+      <a class="button button-small button-secondary" href="/cycle/export.json" download>Als JSON</a>
+    </div>
+  </section>
+
+  <form class="cycle-card cycle-danger" id="delete" method="post" action="/cycle/delete-all">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 class="cycle-label">Alle Zyklusdaten löschen</h2>
+    <p class="muted small">Löscht alle Perioden, Tagesnotizen, Erinnerungen und Einstellungen des Periodenplaners endgültig. Dein übriges Heartplace bleibt unverändert.</p>
+    <label class="check"><input type="checkbox" name="confirm" required><span>Ja, ich möchte alle Zyklusdaten endgültig löschen.</span></label>
+    <div class="form-actions"><button class="button button-danger" type="submit" data-confirm="Wirklich alle Zyklusdaten endgültig löschen?">Alles löschen</button></div>
+  </form>
+</main>
+<%- include('../partials/foot') %>
