@@ -1918,3 +1918,17 @@ button.card-check:active { transform: scale(.9); }
 .lx-compact .lx-ring .lt-ring-small { font-size: .62rem; }
 .lx-compact .lx-cat { font-size: 1rem; }
 [data-theme="dark"] .lx-trend.is-up { color: #6fcf9a; }
+
+/* ---------- Öffentliches Profil ---------- */
+.badge-on { background: color-mix(in srgb, #6fbf73 28%, var(--surface)); color: var(--ink); }
+.pp-link { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.pp-link .field { margin: 0; }
+.pp-link input[readonly] { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+.pp-link-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pp-enable { padding: .7rem .9rem; border-radius: var(--radius); background: var(--accent-soft); }
+.pp-newlink { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-top: .75rem; }
+.public-profile { max-width: 46rem; margin-inline: auto; }
+.public-profile-guest { padding-top: 1.25rem; }
+.pp-own { margin-bottom: 1rem; }
+.pp-couple { flex-basis: 100%; margin: 0; }
+.pp-foot { text-align: center; margin: 1.5rem 0 1rem; }

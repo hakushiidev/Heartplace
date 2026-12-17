@@ -37,6 +37,11 @@ Beziehungs-Web-App für Paare.
   alles löschen. Keine Freigabe an den Partner. Dazu ein Libido-Selbsttest
   (15 Fragen, Gesamtwert, vier Teilbereiche, spontan vs. responsiv), der nur im
   Browser rechnet und nichts speichert (`public/libido/`).
+- **Öffentliches Profil:** eigene Seite unter `/u/<link>`, standardmäßig aus.
+  Man wählt selbst, was zu sehen ist; Persönliches (Wohnort, Geschlecht,
+  Sexualität, Alter) ist erst nach Anhaken sichtbar. Ohne Konto aufrufbar,
+  `noindex`, Link jederzeit neu erzeugbar. Gespeichert in `users.settings`,
+  dafür ist kein neues SQL nötig.
 - **Profile:** eigenes Profil, Paarprofil (Name, Bild, Banner, Song, Spitznamen),
   sechs Themes (Strawberry Milk, Dreamy Lavender, Matcha Garden, Cloud Nine,
   Peach Blossom, Midnight Love), Akzentfarbe, Schrift, Hintergrund, Deko,

@@ -8,6 +8,7 @@ const media = require('../media');
 const partner = require('../partner');
 const { safeReturnTo } = require('../middleware');
 const { PROFILE_OPTIONS, describe, parseProfile } = require('../profile-fields');
+const publicProfile = require('../public-profile');
 
 const BIO_MAX = 300;
 const THEMES = ['system', 'light', 'dark'];
@@ -50,6 +51,9 @@ function profileRouter(pool, { uploadDir, rateLimitMax = 30 } = {}) {
       detailErrors,
       options: PROFILE_OPTIONS,
       summary: describe(req.user.profile || {}),
+      pub: publicProfile.settingsOf(req.user.settings || {}),
+      pubParts: publicProfile.PARTS,
+      origin: `${req.protocol}://${req.get('host')}`,
     });
   };
 

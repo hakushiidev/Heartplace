@@ -15,6 +15,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <% const mode = dark ? 'dark' : (ds.theme || locals.theme || 'system'); %>
   <meta name="color-scheme" content="<%= mode === 'light' ? 'light' : mode === 'dark' ? 'dark' : 'light dark' %>">
+  <% if (locals.noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
   <title><%= title %> · Heartplace</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/fonts.css">

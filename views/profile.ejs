@@ -32,6 +32,45 @@
     </details>
   </section>
 
+  <section class="panel pp-settings" id="oeffentlich" aria-labelledby="pp-title">
+    <div class="panel-head">
+      <h2 id="pp-title">Öffentliches Profil</h2>
+      <span class="badge<%= pub.enabled ? ' badge-on' : '' %>"><%= pub.enabled ? 'Sichtbar' : 'Aus' %></span>
+    </div>
+    <p class="panel-text">Eine eigene Seite, die du mit anderen teilen kannst, z. B. Freund*innen oder Familie. Sie sehen nur, was du hier anhakst, auch ohne eigenes Konto. Dein Zyklus, Intim-Einträge, Fotos und alles Gemeinsame bleiben immer privat.</p>
+    <% if (pub.enabled && pub.token) { %>
+      <div class="pp-link">
+        <label class="field"><span>Dein Link</span>
+          <input type="text" id="pp-url" value="<%= origin %>/u/<%= pub.token %>" readonly>
+        </label>
+        <div class="pp-link-actions">
+          <button class="button button-small" type="button" data-copy="#pp-url" hidden>Link kopieren</button>
+          <a class="button button-small button-secondary" href="/u/<%= pub.token %>">Ansehen</a>
+        </div>
+      </div>
+    <% } %>
+    <form method="post" action="/profile/public" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="check pp-enable"><input type="checkbox" name="enabled" <%= pub.enabled ? 'checked' : '' %>><span><strong>Öffentliches Profil einschalten</strong></span></label>
+      <fieldset class="field"><legend>Das dürfen andere sehen</legend>
+        <div class="check-list pp-parts">
+          <% for (const part of pubParts) { %>
+            <label class="check"><input type="checkbox" name="show_<%= part.key %>" <%= pub.show[part.key] ? 'checked' : '' %>><span><%= part.label %><% if (part.sensitive) { %> <span class="muted small">· persönlich</span><% } %></span></label>
+          <% } %>
+        </div>
+        <small class="hint">Dein Name wird immer angezeigt. Beim Beziehungsstatus erscheint der Name deines Partners nur, wenn er selbst ein öffentliches Profil hat.</small>
+      </fieldset>
+      <button class="button" type="submit">Speichern</button>
+    </form>
+    <% if (pub.token) { %>
+      <form method="post" action="/profile/public/new-link" class="pp-newlink">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="link-button" type="submit">Neuen Link erstellen</button>
+        <span class="muted small">Der alte Link funktioniert dann nicht mehr.</span>
+      </form>
+    <% } %>
+  </section>
+
   <section class="panel" aria-labelledby="look-title">
     <h2 id="look-title">Akzentfarbe und Banner</h2>
     <form method="post" action="/design" class="stack-form">

@@ -9,6 +9,7 @@ const { csrf, flash, loadUser, requireProfileBeforeConnect } = require('./middle
 const { authRouter } = require('./routes/auth');
 const { partnerRouter } = require('./routes/partner');
 const { profileRouter } = require('./routes/profile');
+const { publicProfileRouter } = require('./routes/public-profile');
 const { hubRouter } = require('./routes/hubs');
 const { tripExtras } = require('./routes/trips');
 const { photosRouter } = require('./routes/photos');
@@ -115,6 +116,7 @@ function createApp({ pool, config, rateLimitMax }) {
   app.use(globalRouter(pool));
   app.use(dashboardRouter(pool));
   app.use(partnerRouter(pool, { rateLimitMax }));
+  app.use(publicProfileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
   app.use(profileRouter(pool, { uploadDir: config.uploadDir, rateLimitMax }));
   app.use(hubRouter(pool));
   app.use(photosRouter(pool, { uploadDir: config.uploadDir }));

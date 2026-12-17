@@ -1,0 +1,46 @@
+<%- include('partials/head') %>
+<% if (locals.user) { %><%- include('partials/topbar') %><% } %>
+<main id="main" class="page public-profile<%= locals.user ? '' : ' public-profile-guest' %>">
+  <% if (isOwn) { %>
+    <p class="notice notice-info pp-own">So sehen andere dein öffentliches Profil. <a href="/profile#oeffentlich">Einstellungen ändern →</a></p>
+  <% } %>
+  <section class="profile-hero"<% if (design.accent) { %> style="--accent-user: <%= design.accent %>"<% } %>>
+    <div class="profile-banner banner-<%= design.banner %>"></div>
+    <div class="profile-hero-body">
+      <% if (show.avatar && owner.avatar_media_id) { %>
+        <img class="avatar avatar-lg" src="/u/<%= token %>/avatar" alt="" width="256" height="256">
+      <% } else { %>
+        <span class="avatar avatar-lg" aria-hidden="true"><%= owner.display_name.trim().charAt(0).toUpperCase() %></span>
+      <% } %>
+      <h1><%= owner.display_name %></h1>
+      <% if (show.pronouns && owner.profile && owner.profile.pronouns) { %><p class="profile-sub"><%= owner.profile.pronouns %></p><% } %>
+      <% if (show.bio && owner.bio) { %><p class="prose profile-bio"><%= owner.bio %></p><% } %>
+      <% if (couple) { %>
+        <p class="pp-couple">
+          <% if (couple.single) { %>
+            <span aria-hidden="true">🌱</span> Gerade nicht in Heartplace verbunden
+          <% } else { %>
+            <span aria-hidden="true">💞</span> In einer Beziehung<% if (couple.partner) { %> mit <a href="/u/<%= couple.partner.token %>"><%= couple.partner.name %></a><% } %><% if (couple.since) { %> seit <%= formatDate(couple.since) %><% if (couple.days >= 0) { %> <span class="muted">· <%= couple.days.toLocaleString('de-DE') %> Tage</span><% } %><% } %>
+          <% } %>
+        </p>
+      <% } %>
+    </div>
+  </section>
+
+  <% const s = { ...summary, facts: summary.facts.filter(([k]) => k !== 'Pronomen') }; %>
+  <% const has = s.facts.length || s.hobbies.length || s.loveLanguages.length || s.favorites.length || s.traits.length || s.heart.length; %>
+  <% if (has) { %>
+    <section class="panel" aria-labelledby="pp-steckbrief">
+      <h2 id="pp-steckbrief">Steckbrief</h2>
+      <%- include('partials/profile-card', { s }) %>
+    </section>
+  <% } else if (isOwn) { %>
+    <p class="panel muted">Noch ist hier nicht viel zu sehen: Füll deinen <a href="/profile#steckbrief">Steckbrief</a> aus oder gib mehr frei.</p>
+  <% } %>
+
+  <p class="pp-foot muted small">
+    <span aria-hidden="true">♥</span> Ein Profil auf Heartplace
+    <% if (!locals.user) { %> · <a href="/login">Anmelden</a><% } %>
+  </p>
+</main>
+<%- include('partials/foot') %>
