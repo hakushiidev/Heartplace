@@ -26,13 +26,14 @@
     </section>
 
     <section class="cycle-card intim-sum" aria-labelledby="it-sum">
-      <h2 id="it-sum" class="cycle-label">Letzte 30 Tage</h2>
+      <h2 id="it-sum" class="cycle-label">Dein Lust-Wert · 30 Tage</h2>
+      <%- include('_index', { ix: index, compact: false }) %>
       <dl class="cycle-facts-list">
         <div><dt>✋ Selbstbefriedigung</dt><dd><%= sum.solo %>×</dd></div>
         <div><dt>❤️ Sex</dt><dd><%= sum.sex %>×</dd></div>
         <div><dt>Ø Lust</dt><dd><%= sum.libidoAvg ? `${intim.fmt1(sum.libidoAvg)} · ${intim.levelLabel(sum.libidoAvg)}` : '–' %></dd></div>
       </dl>
-      <a class="quiet-link" href="/intimacy/stats">Zum Verlauf →</a>
+      <a class="quiet-link" href="/intimacy/stats">Verlauf &amp; Berechnung →</a>
     </section>
 
     <section class="cycle-card intim-recent" aria-labelledby="it-recent">

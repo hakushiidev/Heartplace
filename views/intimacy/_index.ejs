@@ -1,0 +1,31 @@
+<%# Lust-Wert aus den eigenen Einträgen. ix = intim.lustTrend(...), compact = kleinere Darstellung %>
+<% if (ix.status === 'ok') { %>
+  <div class="lx<%= compact ? ' lx-compact' : '' %> cat-<%= ix.category.key %>">
+    <div class="lt-ring lx-ring" style="--p: <%= ix.score %>" role="img" aria-label="Lust-Wert <%= ix.score %> von 100">
+      <span class="lt-ring-inner"><span class="lt-ring-big"><%= ix.score %></span><span class="lt-ring-small">von 100</span></span>
+    </div>
+    <div class="lx-text">
+      <p class="lx-cat"><%= ix.category.label.replace(' sexuelles Verlangen', '') %></p>
+      <% if (ix.delta !== null) { const d = ix.delta; %>
+        <p class="lx-trend <%= d > 2 ? 'is-up' : d < -2 ? 'is-down' : 'is-flat' %>">
+          <%= d > 2 ? '↗' : d < -2 ? '↘' : '→' %> <%= d > 0 ? '+' : '' %><%= d %> zum Zeitraum davor
+        </p>
+      <% } %>
+      <dl class="lx-parts">
+        <div><dt>Lust</dt><dd><%= ix.lust === null ? '–' : `${ix.lust} %` %></dd></div>
+        <div><dt>Aktivität</dt><dd><%= ix.activity %> %</dd></div>
+      </dl>
+    </div>
+  </div>
+  <% if (ix.mode === 'activity') { %>
+    <p class="muted small">Nur aus der Häufigkeit berechnet – trag an mindestens <%= intim.MIN_LIBIDO_DAYS %> Tagen deine Lust ein, dann fließt sie mit 60 % ein.</p>
+  <% } else if (ix.partial) { %>
+    <p class="muted small">Berechnet aus <%= ix.days %> Tagen seit deinem ersten Eintrag.</p>
+  <% } %>
+<% } else if (ix.status === 'short') { %>
+  <p class="muted small">Dein Lust-Wert erscheint, sobald du seit einer Woche einträgst – noch <%= ix.needDays %> <%= ix.needDays === 1 ? 'Tag' : 'Tage' %>.</p>
+<% } else if (ix.status === 'few') { %>
+  <p class="muted small">Für einen Lust-Wert fehlen noch Daten: trag an mindestens <%= intim.MIN_LIBIDO_DAYS %> Tagen deine Lust ein (bisher <%= ix.libidoDays %>) oder mindestens <%= intim.MIN_ENTRIES %> Ereignisse.</p>
+<% } else { %>
+  <p class="muted small">Sobald du eine Woche lang Lust, Selbstbefriedigung oder Sex einträgst, siehst du hier deinen Lust-Wert.</p>
+<% } %>

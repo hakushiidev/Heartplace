@@ -132,6 +132,47 @@ test('Zusammenfassung und Wochenreihe', () => {
   assert.equal(grid[0][0].day, '2026-11-30');
 });
 
+test('Lust-Wert: Formel, Mindestdaten, Start ab erstem Eintrag, Trend', () => {
+  const to = '2026-12-16';
+  const from = time.addDays(to, -29);
+  const days = (n, start = from) => Array.from({ length: n }, (_, i) => time.addDays(start, i));
+
+  // Keine Daten / zu kurz / zu wenig
+  assert.equal(intim.lustIndex([], new Map(), from, to, null).status, 'none');
+  assert.equal(intim.lustIndex([], new Map([[to, 3]]), from, to, time.addDays(to, -2)).status, 'short');
+  assert.equal(intim.lustIndex([{ day: to, kind: 'sex' }], new Map(), from, to, from).status, 'few');
+
+  // Voll: Lust Ø 4 → 75; 30 Einträge in 30 Tagen = 7/Woche → 100; 0,6·75 + 0,4·100 = 85
+  const lib = new Map(days(30).map((d) => [d, 4]));
+  const ent = days(30).map((d, i) => ({ day: d, kind: i % 2 ? 'sex' : 'solo' }));
+  const full = intim.lustIndex(ent, lib, from, to, from);
+  assert.deepEqual([full.status, full.mode, full.lust, full.activity, full.score, full.category.key], ['ok', 'full', 75, 100, 85, 'very-high']);
+
+  // Nur Aktivität: 30 Tage, 13 Einträge ≈ 3,03/Woche → √(3,03/7)·100 ≈ 66
+  const act = intim.lustIndex(ent.slice(0, 13), new Map(), from, to, from);
+  assert.equal(act.mode, 'activity');
+  assert.equal(act.lust, null);
+  assert.equal(act.score, Math.round(Math.sqrt((13 / 30 * 7) / 7) * 100));
+
+  // Start erst vor 10 Tagen: es zählen nur diese 10 Tage
+  const start = time.addDays(to, -9);
+  const recent = intim.lustIndex(days(10, start).map((d) => ({ day: d, kind: 'solo' })), new Map(days(10, start).map((d) => [d, 1])), from, to, start);
+  assert.equal(recent.days, 10);
+  assert.equal(recent.partial, true);
+  assert.equal(recent.activity, 100);
+  assert.equal(recent.lust, 0);
+  assert.equal(recent.score, 40);
+
+  // Trend gegenüber den 30 Tagen davor
+  const prevFrom = time.addDays(from, -30);
+  const lib2 = new Map([...days(30, prevFrom).map((d) => [d, 2]), ...lib]);
+  const tr = intim.lustTrend(ent, lib2, from, to, prevFrom);
+  const before = intim.lustIndex(ent, lib2, prevFrom, time.addDays(from, -1), prevFrom);
+  assert.equal(before.mode, 'full');
+  assert.equal(tr.delta, tr.score - before.score);
+  assert.ok(tr.delta > 0);
+});
+
 test('Formular wird geprüft', () => {
   const t = '2026-12-16';
   assert.ok(intim.parseEntry({ kind: 'nope', day: t }, t).error);
@@ -176,7 +217,12 @@ test('Eintragen, Lust setzen, bearbeiten, löschen', async () => {
   await h.postForm(mia, `/intimacy/entries/${sex.id}/delete`, {}, `/intimacy/entries/${sex.id}/edit`);
   assert.equal(await count('intimacy_entries'), 1);
 
+  // Erst nach einer Woche gibt es einen Lust-Wert
+  assert.match((await mia.get('/intimacy').expect(200)).text, /seit einer Woche/);
+  for (let i = 1; i <= 8; i += 1) await h.postForm(mia, '/intimacy/libido', { day: ago(i), level: '3' }, '/intimacy');
+  assert.match((await mia.get('/intimacy').expect(200)).text, /Lust-Wert \d+ von 100/);
   const stats = (await mia.get('/intimacy/stats').expect(200)).text;
+  assert.match(stats, /So wird dein Lust-Wert berechnet/);
   assert.match(stats, /12 Wochen/);
   const csv = await mia.get('/intimacy/export.csv').expect(200);
   assert.match(csv.text, /Selbstbefriedigung/);

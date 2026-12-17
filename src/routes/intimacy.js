@@ -28,6 +28,16 @@ async function loadLibido(pool, userId, from, to) {
   return new Map(rows.map((r) => [r.day, r.level]));
 }
 
+/** Erster Tag, an dem überhaupt etwas eingetragen wurde (oder null). */
+async function firstDay(pool, userId) {
+  const { rows } = await pool.query(
+    `SELECT to_char(LEAST((SELECT min(day) FROM intimacy_entries WHERE user_id = $1),
+                          (SELECT min(day) FROM intimacy_libido WHERE user_id = $1)), 'YYYY-MM-DD') AS first`,
+    [userId],
+  );
+  return rows[0].first;
+}
+
 async function setLibido(pool, userId, day, level) {
   if (!level) {
     await pool.query('DELETE FROM intimacy_libido WHERE user_id = $1 AND day = $2', [userId, day]);
@@ -63,15 +73,16 @@ function intimacyRouter(pool) {
       const first = `${month}-01`;
       const from = time.addDays(first, -7);
       const to = time.addDays(first, 42);
-      const [monthEntries, monthLibido, recent, last30, libido30] = await Promise.all([
+      const [monthEntries, monthLibido, recent, last60, libido60, firstTracked] = await Promise.all([
         loadEntries(pool, req.user.id, from, to),
         loadLibido(pool, req.user.id, from, to),
         pool.query(
           `SELECT id, day, kind, to_char(at_time, 'HH24:MI') AS at_time, rating, note FROM intimacy_entries
             WHERE user_id = $1 ORDER BY day DESC, at_time DESC NULLS LAST, id DESC LIMIT 6`, [req.user.id],
         ).then((r) => r.rows),
-        loadEntries(pool, req.user.id, time.addDays(today, -29), today),
-        loadLibido(pool, req.user.id, time.addDays(today, -29), today),
+        loadEntries(pool, req.user.id, time.addDays(today, -59), today),
+        loadLibido(pool, req.user.id, time.addDays(today, -59), today),
+        firstDay(pool, req.user.id),
       ]);
       const todayEntries = monthEntries.filter((e) => e.day === today);
       res.render('intimacy/index', {
@@ -80,7 +91,8 @@ function intimacyRouter(pool) {
         weeks: intim.monthGrid(month, monthEntries, monthLibido, today),
         todayLevel: monthLibido.get(today) || (await loadLibido(pool, req.user.id, today, today)).get(today) || null,
         todayEntries, recent,
-        sum: intim.summarize(last30, libido30, time.addDays(today, -29), today),
+        sum: intim.summarize(last60, libido60, time.addDays(today, -29), today),
+        index: intim.lustTrend(last60, libido60, time.addDays(today, -29), today, firstTracked),
       });
     } catch (err) { next(err); }
   });
@@ -201,14 +213,19 @@ function intimacyRouter(pool) {
     try {
       const today = time.today();
       const from = time.addDays(today, -364);
-      const [entries, libido] = await Promise.all([
-        loadEntries(pool, req.user.id, from, today), loadLibido(pool, req.user.id, from, today),
+      // Zwei Jahre laden: für den Vergleich mit dem Zeitraum davor
+      const [entries, libido, first] = await Promise.all([
+        loadEntries(pool, req.user.id, time.addDays(from, -365), today),
+        loadLibido(pool, req.user.id, time.addDays(from, -365), today),
+        firstDay(pool, req.user.id),
       ]);
       const periods = [
         { key: '30', label: '30 Tage', from: time.addDays(today, -29) },
         { key: '90', label: '90 Tage', from: time.addDays(today, -89) },
         { key: '365', label: '12 Monate', from },
-      ].map((p) => ({ ...p, sum: intim.summarize(entries, libido, p.from, today) }));
+      ].map((p) => ({
+        ...p, sum: intim.summarize(entries, libido, p.from, today), index: intim.lustTrend(entries, libido, p.from, today, first),
+      }));
       res.render('intimacy/stats', {
         title: 'Intim · Verlauf', tab: 'stats', periods, weeks: intim.weekly(entries, libido, today, 12),
       });

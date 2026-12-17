@@ -3,6 +3,8 @@
 // Privates Intim-Tagebuch: Konstanten und reine Rechenfunktionen
 // (ohne Datenbank), damit sie sich einfach testen lassen.
 const time = require('./time');
+// Dieselben fünf Kategorien wie im Libido-Selbsttest
+const { CATEGORIES } = require('../public/libido/score');
 
 const KINDS = [
   { value: 'solo', label: 'Selbstbefriedigung', short: 'Solo', emoji: '✋' },
@@ -102,6 +104,58 @@ function weekly(entries, libido, today, weeks = 12) {
   return out;
 }
 
+// ---------- Lust-Wert aus den eigenen Einträgen ----------
+// 1. Lust-Anteil: Durchschnitt der Tages-Lust (1–5) → (Ø − 1) ÷ 4 × 100.
+//    Zählt erst ab MIN_LIBIDO_DAYS Tagen mit Angabe.
+// 2. Aktivitäts-Anteil: Selbstbefriedigung + Sex pro Woche, höchstens 7:
+//    √(pro Woche ÷ 7) × 100 – die Wurzel lässt schon wenige Male zählen
+//    (1×/Woche ≈ 38, 3× ≈ 65, 7× = 100), ohne „mehr ist besser“ zu belohnen.
+// 3. Lust-Wert = 60 % Lust + 40 % Aktivität. Ohne genug Lust-Angaben nur aus
+//    der Aktivität (ab MIN_ENTRIES Einträgen), sonst kein Wert.
+// Gezählt wird erst ab dem ersten Tag, an dem überhaupt etwas eingetragen ist,
+// damit ein frischer Start nicht als „wenig“ gilt.
+const MIN_LIBIDO_DAYS = 5;
+const MIN_ENTRIES = 3;
+const MIN_DAYS = 7;
+const WEIGHT_LUST = 0.6;
+const ACTIVITY_CAP = 7;
+
+const activityScore = (perWeek) => Math.sqrt(Math.min(perWeek, ACTIVITY_CAP) / ACTIVITY_CAP) * 100;
+
+function categoryOf(score) {
+  let found = CATEGORIES[0];
+  for (const c of CATEGORIES) if (score >= c.min) found = c;
+  return found;
+}
+
+function lustIndex(entries, libido, from, to, firstDay) {
+  const start = firstDay && firstDay > from ? firstDay : from;
+  if (!firstDay || start > to) return { status: 'none' };
+  const s = summarize(entries, libido, start, to);
+  if (s.days < MIN_DAYS) return { status: 'short', days: s.days, needDays: MIN_DAYS - s.days };
+  const perWeek = s.perWeek.solo + s.perWeek.sex;
+  const activity = Math.round(activityScore(perWeek));
+  const lust = s.libidoDays >= MIN_LIBIDO_DAYS ? Math.round(((s.libidoAvg - 1) / 4) * 100) : null;
+  let score;
+  let mode;
+  if (lust !== null) { score = Math.round(WEIGHT_LUST * lust + (1 - WEIGHT_LUST) * activity); mode = 'full'; }
+  else if (s.total >= MIN_ENTRIES) { score = activity; mode = 'activity'; }
+  else return { status: 'few', days: s.days, libidoDays: s.libidoDays, total: s.total };
+  return {
+    status: 'ok', mode, score, category: categoryOf(score), lust, activity, perWeek,
+    days: s.days, partial: start > from, libidoDays: s.libidoDays, libidoAvg: s.libidoAvg, solo: s.solo, sex: s.sex,
+  };
+}
+
+/** Vergleich mit dem gleich langen Zeitraum davor (nur wenn beide Werte da sind). */
+function lustTrend(entries, libido, from, to, firstDay) {
+  const now = lustIndex(entries, libido, from, to, firstDay);
+  const len = time.diffDays(from, to) + 1;
+  const before = lustIndex(entries, libido, time.addDays(from, -len), time.addDays(from, -1), firstDay);
+  const delta = now.status === 'ok' && before.status === 'ok' && !before.partial ? now.score - before.score : null;
+  return { ...now, delta, previous: before.status === 'ok' ? before.score : null };
+}
+
 const fmt1 = (n) => (n === null || n === undefined ? '–' : n.toLocaleString('de-DE', { maximumFractionDigits: 1 }));
 
 function levelLabel(n) {
@@ -111,4 +165,5 @@ function levelLabel(n) {
 
 module.exports = {
   KINDS, KIND, LIBIDO, RATINGS, NOTE_MAX, parseEntry, parseLevel, monthGrid, summarize, weekly, fmt1, levelLabel,
+  lustIndex, lustTrend, activityScore, categoryOf, MIN_LIBIDO_DAYS, MIN_ENTRIES, MIN_DAYS, WEIGHT_LUST, ACTIVITY_CAP,
 };

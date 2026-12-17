@@ -1899,3 +1899,22 @@ button.card-check:active { transform: scale(.9); }
 }
 .usermenu-label { display: flex; align-items: center; gap: .35rem; margin: .35rem .75rem .1rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .usermenu-label .icon { width: .85rem; height: .85rem; color: var(--muted); }
+
+/* Lust-Wert aus eigenen Einträgen */
+.lx { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin: .35rem 0 .25rem; }
+.lx-ring { width: 6.2rem; height: 6.2rem; }
+.lx-ring .lt-ring-big { font-size: 2rem; }
+.lx-text { display: grid; gap: .3rem; min-width: 0; }
+.lx-text p { margin: 0; }
+.lx-cat { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; line-height: 1.2; }
+.lx-trend { font-size: .82rem; font-weight: 700; }
+.lx-trend.is-up { color: #2f8a5b; } .lx-trend.is-down { color: var(--accent); } .lx-trend.is-flat { color: var(--muted); }
+.lx-parts { display: flex; flex-wrap: wrap; gap: .35rem; margin: .1rem 0 0; }
+.lx-parts div { padding: .25rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: .78rem; display: flex; gap: .3rem; }
+.lx-parts dt { color: var(--muted); } .lx-parts dd { margin: 0; font-weight: 800; }
+.lx-compact { gap: .75rem; }
+.lx-compact .lx-ring { width: 4.6rem; height: 4.6rem; }
+.lx-compact .lx-ring .lt-ring-big { font-size: 1.45rem; }
+.lx-compact .lx-ring .lt-ring-small { font-size: .62rem; }
+.lx-compact .lx-cat { font-size: 1rem; }
+[data-theme="dark"] .lx-trend.is-up { color: #6fcf9a; }
