@@ -1897,3 +1897,5 @@ button.card-check:active { transform: scale(.9); }
   .intim-stat-grid { grid-template-columns: minmax(0, 1fr); }
   .intim-stat-grid .cycle-facts-list dd { text-align: right; }
 }
+.usermenu-label { display: flex; align-items: center; gap: .35rem; margin: .35rem .75rem .1rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.usermenu-label .icon { width: .85rem; height: .85rem; color: var(--muted); }

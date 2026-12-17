@@ -55,6 +55,9 @@
           <a href="/archive"><%- icon('archive') %> Archiv</a>
         <% } %>
         <a href="/settings"><%- icon('gear') %> Einstellungen</a>
+        <span class="usermenu-label"><%- icon('lock') %> Nur für dich</span>
+        <a href="/cycle"><%- icon('drop') %> Zyklus</a>
+        <a href="/intimacy"><%- icon('flame') %> Intim</a>
         <form method="post" action="/logout">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button type="submit"><%- icon('logout') %> Abmelden</button>
