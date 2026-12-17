@@ -1557,6 +1557,8 @@ input[type=time]::-webkit-datetime-edit-minute-field:focus { background: var(--a
 /* ---------- Seitenübergänge (View Transitions) ---------- */
 @view-transition { navigation: auto; }
 .topbar { view-transition-name: hp-topbar; }
+/* Eigene Ebene durch view-transition-name: Leiste (samt Menüs) muss über dem Inhalt liegen */
+.topbar { position: relative; z-index: 45; }
 .bottomnav { view-transition-name: hp-bottomnav; }
 .subnav { view-transition-name: hp-subnav; }
 #main { view-transition-name: hp-main; }
