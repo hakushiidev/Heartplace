@@ -180,9 +180,11 @@ test('Privat: Partner sieht ohne Freigabe nichts, mit Freigabe nur das Freigegeb
   // Keine Freigabe: keine Partnerseite, kein Link, nichts auf dem Dashboard
   await ben.get('/partner-cycle').expect(404);
   assert.doesNotMatch((await ben.get('/profile/partner').expect(200)).text, /partner-cycle/);
-  const dash = (await ben.get('/').expect(200)).text;
+  // Nur den Seiteninhalt prüfen: das Menü verlinkt jedem seinen eigenen Zyklus
+  const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  const dash = mainOf((await ben.get('/').expect(200)).text);
   assert.doesNotMatch(dash, /Zyklus|Periode/);
-  assert.doesNotMatch((await mia.get('/').expect(200)).text, /Zyklustag|Periode/);
+  assert.doesNotMatch(mainOf((await mia.get('/').expect(200)).text), /Zyklustag|Periode/);
 
   // Freigabe nur des geschätzten Zeitraums
   await h.postForm(mia, '/cycle/settings', { share_next: 'on' }, '/cycle/settings');
